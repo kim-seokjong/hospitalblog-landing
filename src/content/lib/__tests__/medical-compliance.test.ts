@@ -1326,11 +1326,11 @@ test('재생의료: 차단이 아니라 표시다(HIGH/CRITICAL 아님)', () => 
 });
 
 // ── 2026-W47: 인증의·공식인증·명의·우수병원·BEST·성지 (대표 승인 2026-11-16) ──
-test('W47: 학회 인증의·인정의를 HIGH 로 잡는다', () => {
+test('W47: 학회 인증의·인정의를 MEDIUM(표시)으로 잡는다 — 대표 결정 11/16', () => {
   for (const s of ['임플란트학회 인증의가 진료합니다', '비만 전문인증의', '대한OO학회 인정의 원장']) {
     const hit = hasRule(checkCompliance(s), /전문의 오인/);
     assert.ok(hit, `못 잡음: ${s}`);
-    assert.equal(hit?.severity, 'HIGH');
+    assert.equal(hit?.severity, 'MEDIUM');
   }
 });
 
