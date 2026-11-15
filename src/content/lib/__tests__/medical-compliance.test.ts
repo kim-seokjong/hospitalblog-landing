@@ -1324,3 +1324,87 @@ test('재생의료: 차단이 아니라 표시다(HIGH/CRITICAL 아님)', () => 
   assert.ok(hit, '재생의료 경고가 없음');
   assert.ok(hit.severity !== 'CRITICAL' && hit.severity !== 'HIGH', '차단 등급이면 안 된다');
 });
+
+// ── 2026-W47: 인증의·공식인증·명의·우수병원·BEST·성지 (대표 승인 2026-11-16) ──
+test('W47: 학회 인증의·인정의를 HIGH 로 잡는다', () => {
+  for (const s of ['임플란트학회 인증의가 진료합니다', '비만 전문인증의', '대한OO학회 인정의 원장']) {
+    const hit = hasRule(checkCompliance(s), /전문의 오인/);
+    assert.ok(hit, `못 잡음: ${s}`);
+    assert.equal(hit?.severity, 'HIGH');
+  }
+});
+
+test('W47: 「사실 인정의 범위」 같은 조사 결합은 잡지 않는다', () => {
+  assert.equal(hasRule(checkCompliance('법원의 사실 인정의 범위를 설명합니다.'), /전문의 오인/), undefined);
+});
+
+test('W47: N대 명의·명의 선정을 잡는다', () => {
+  for (const s of ['대한민국 10대 명의', '올해의 명의로 선정된 원장']) {
+    assert.ok(hasRule(checkCompliance(s), /우월성/), `못 잡음: ${s}`);
+  }
+});
+
+test('W47: 공식인증은 표시(MEDIUM)이지 차단이 아니다 — 실제 인증 서술도 있다(Codex 2라운드)', () => {
+  for (const s of ['공식인증 수성치과', '저희는 공식 인증을 받은 병원입니다.']) {
+    const hit = hasRule(checkCompliance(s), /공적 인증/);
+    assert.ok(hit, `못 잡음: ${s}`);
+    assert.equal(hit?.severity, 'MEDIUM');
+  }
+});
+
+test('W47: 「공식 인정의 범위」는 잡지 않는다(Codex 2라운드)', () => {
+  for (const s of ['이 치료법은 아직 공식 인정의 범위 밖입니다.', '학회 인증의 갱신 절차', '공식 인증의 유효기간',
+    '공식 인증의 중요성', '학회 인정의 의미를 살펴봅니다', '학회 인증의 자격 갱신 조건', '전문 인정의 자격 요건','위원 1명의 선정 절차', '위원 두 명의 선정',
+    '학회 인증의 이 같은 문제점', '위원 여러 명의 선정 절차', '복수 명의 선정',
+    '30대 명의도용 피해', '학회 인증의\n갱신 절차']) {
+    assert.equal(hasRule(checkCompliance(s), /전문의 오인|우월성/), undefined, `오탐: ${s}`);
+  }
+});
+
+test('W47: 「EBS 명의에 선정」·「탈모약 성지」·「탈모 치료의 성지」를 잡는다(Codex 2라운드)', () => {
+  assert.ok(hasRule(checkCompliance('EBS 명의에 선정된 원장'), /우월성/));
+  for (const s of ['탈모약 성지로 유명', '탈모 치료의 성지']) {
+    assert.ok(hasRule(checkCompliance(s), /우월성/), `못 잡음: ${s}`);
+  }
+  assert.equal(hasRule(checkCompliance('피부 관리 후 성지순례를 갔습니다.'), /우월성/), undefined);
+});
+
+test('W47: 「탈모의 성지」·「Best 리프팅」·「best 피부과」를 잡는다(Codex)', () => {
+  for (const s of ['대구는 탈모의 성지로 불립니다.', 'Best 리프팅', 'best 피부과']) {
+    assert.ok(hasRule(checkCompliance(s), /우월성|최상급/), `못 잡음: ${s}`);
+  }
+});
+
+test('W47: 「본인 명의로」는 잡지 않는다', () => {
+  assert.equal(hasRule(checkCompliance('본인 명의로 예약해 주세요.'), /우월성/), undefined);
+});
+
+test('W47: 우수병원 선정은 경고만(등급 미반영)', () => {
+  const r = checkCompliance('보건복지부 우수병원 선정');
+  assert.ok(r.warnings.some((w) => w.includes('우수병원')));
+});
+
+test('W47: 대문자 BEST 는 잡고 소문자 best 는 잡지 않는다', () => {
+  assert.ok(hasRule(checkCompliance('BEST 시술 모음'), /최상급/));
+  assert.equal(hasRule(checkCompliance('the best way to rest'), /최상급/), undefined);
+  assert.equal(hasRule(checkCompliance('BESTSELLER 도서'), /최상급/), undefined);
+});
+
+test('W47: 「탈모 성지」를 잡고 성지순례는 잡지 않는다', () => {
+  assert.ok(hasRule(checkCompliance('대구 탈모 성지로 불리는 곳'), /우월성/));
+  assert.equal(hasRule(checkCompliance('성지순례를 다녀왔습니다.'), /우월성/), undefined);
+});
+
+test('W47: 스시자로·스킨부스터 6종 단독 → MEDIUM 검출', () => {
+  for (const name of ['스시자로', '레디어스', '플라비아', '하이로라', '아디떼', '애드덤', '하이알듀']) {
+    const hit = detectProductNames(`${name}에 대해 알아보겠습니다.`).violations.find((v) => v.word === name);
+    assert.ok(hit, `${name} 이 검출되어야 함`);
+    assert.equal(hit?.severity, 'MEDIUM');
+  }
+});
+
+test('W47: 스시자로는 마운자로와 서로 오탐 없이 독립 매칭', () => {
+  const v = detectProductNames('스시자로 처방 소식').violations;
+  assert.ok(v.some((x) => x.word === '스시자로'));
+  assert.ok(!v.some((x) => x.word === '마운자로'));
+});
