@@ -166,6 +166,39 @@ test('auditSite: TLS 실패는 https=fail 로 잡고 원인 문구를 남긴다'
   assert.equal(axis.viewport, 'pass');
 });
 
+test('auditSite: 인증서에 주소가 없는 경우를 만료·미설치로 말하지 않는다 (서울필병원 실측 회귀 방지)', async () => {
+  const fetchImpl = (async (url: string) => {
+    if (url.startsWith('https://')) {
+      throw new TypeError('fetch failed', {
+        cause: Object.assign(
+          new Error("Hostname/IP does not match certificate's altnames: Host: www.example.co.kr. is not in the cert's altnames: DNS:example.co.kr"),
+          { code: 'ERR_TLS_CERT_ALTNAME_INVALID' },
+        ),
+      });
+    }
+    return jsonRes(FULL_HTML);
+  }) as unknown as typeof fetch;
+
+  const axis = await auditSite('www.example.co.kr', { fetchImpl, source: 'manual' });
+  assert.equal(axis.https, 'fail');
+  assert.match(axis.httpsNote ?? '', /인증서에 들어 있지 않아요/);
+  assert.doesNotMatch(axis.httpsNote ?? '', /만료|미설치|유효기간/);
+});
+
+test('auditSite: 만료된 인증서는 유효기간이 지났다고 말한다', async () => {
+  const fetchImpl = (async (url: string) => {
+    if (url.startsWith('https://')) {
+      throw new TypeError('fetch failed', {
+        cause: Object.assign(new Error('certificate has expired'), { code: 'CERT_HAS_EXPIRED' }),
+      });
+    }
+    return jsonRes(FULL_HTML);
+  }) as unknown as typeof fetch;
+
+  const axis = await auditSite('expired.example.co.kr', { fetchImpl, source: 'manual' });
+  assert.match(axis.httpsNote ?? '', /유효기간이 지났어요/);
+});
+
 test('auditSite: HTTP 로만 뜨는 사이트는 robots·sitemap 도 http 로 확인한다 (실측 회귀 방지)', async () => {
   // raonsmile.co.kr 실측: https 핸드셰이크 실패 · http 정상.
   // 이때 robots 를 https 로 물으면 "확인 못 함"이 되어 실제로 있는 설정을 놓친다.

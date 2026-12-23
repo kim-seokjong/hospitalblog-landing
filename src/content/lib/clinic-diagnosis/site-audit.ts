@@ -237,23 +237,28 @@ export function parseRobotsAiBlocking(robots: string): {
 
 /* ── HTTP 계층 ───────────────────────────────────────────── */
 
+type FetchErrorKind = 'tls_name' | 'tls_expired' | 'tls' | 'dns' | 'timeout' | 'network';
+
 interface TextFetch {
   readonly ok: boolean;
   readonly status: number | null;
   readonly finalUrl: string | null;
   readonly body: string;
   /** 네트워크·TLS 단계에서 실패했을 때의 원인 문자열. */
-  readonly errorKind: 'tls' | 'dns' | 'timeout' | 'network' | null;
+  readonly errorKind: FetchErrorKind | null;
 }
 
 const FAILED: TextFetch = { ok: false, status: null, finalUrl: null, body: '', errorKind: 'network' };
 
 /** 실패 원인을 대략 분류한다 (undici 에러 코드 기반, 표시용). */
-function classifyError(error: unknown): 'tls' | 'dns' | 'timeout' | 'network' {
+function classifyError(error: unknown): FetchErrorKind {
   const text = `${error instanceof Error ? `${error.name} ${error.message}` : String(error)} ${
     error instanceof Error && 'cause' in error ? String((error as { cause?: unknown }).cause) : ''
   }`.toLowerCase();
   if (text.includes('abort') || text.includes('timeout') || text.includes('etimedout')) return 'timeout';
+  // 서울필병원 실측(2026-12-23): 인증서는 유효한데 www 주소만 빠져 있었다. 「만료」로 뭉뚱그리면 틀린 말이 된다.
+  if (text.includes('altname')) return 'tls_name';
+  if (text.includes('certificate has expired') || text.includes('cert_has_expired')) return 'tls_expired';
   if (
     text.includes('certificate') || text.includes('ssl') || text.includes('tls') ||
     text.includes('handshake') || text.includes('eproto') || text.includes('self-signed') ||
@@ -323,8 +328,10 @@ async function fetchSiteText(
   }
 }
 
-const TLS_NOTE: Readonly<Record<'tls' | 'dns' | 'timeout' | 'network', string>> = {
-  tls: 'HTTPS(보안 연결) 자체가 맺어지지 않았어요 — 인증서 만료·미설치 가능성이 커요.',
+const TLS_NOTE: Readonly<Record<FetchErrorKind, string>> = {
+  tls_name: '접속한 주소가 보안 인증서에 들어 있지 않아요 — 브라우저에 따라 경고가 뜨거나 접속이 막힐 수 있어요.',
+  tls_expired: '보안 인증서의 유효기간이 지났어요 — 인증서를 갱신해야 해요.',
+  tls: 'HTTPS(보안 연결)가 맺어지지 않았어요 — 서버의 인증서 설정을 확인해 주세요.',
   dns: '도메인 주소를 찾지 못했어요 — 도메인 만료·DNS 설정을 확인해 주세요.',
   timeout: '응답이 제한 시간 안에 오지 않았어요 — 서버 응답이 느리거나 멈춰 있어요.',
   network: '연결에 실패했어요 — 서버가 응답하지 않아요.',

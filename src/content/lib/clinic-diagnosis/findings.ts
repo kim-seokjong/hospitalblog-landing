@@ -445,7 +445,7 @@ export function buildSiteFindings(site: SiteAxis): readonly Finding[] {
       tone: site.https === 'fail' ? 'warn' : 'unknown',
       state: site.httpsNote ?? '홈페이지 접속 상태를 확인하지 못했습니다.',
       why: '브라우저에 "이 사이트는 안전하지 않습니다" 경고가 뜨면 환자는 그 자리에서 뒤로 갑니다. 검색엔진 평가에도 직접 영향이 있어요.',
-      action: '홈페이지를 관리하는 업체에 "보안 인증서(SSL)가 만료됐는지 확인해 달라"고 하시면 됩니다. 글 문제가 아니라 서버 설정 문제라 하루면 고쳐집니다.',
+      action: '홈페이지를 관리하는 업체에 "보안 인증서(SSL)에 이 주소가 들어 있는지, 유효기간이 남았는지 확인해 달라"고 하시면 됩니다. 글 문제가 아니라 서버 설정 문제라 하루면 고쳐집니다.',
       ourScope: false,
       link,
     });
