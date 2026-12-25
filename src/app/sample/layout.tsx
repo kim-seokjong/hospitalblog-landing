@@ -47,7 +47,7 @@ export const metadata: Metadata = {
         width: 1200,
         height: 630,
         type: 'image/png',
-        alt: '닥터포스트 - 의료광고법 준수 병원 블로그 자동 작성',
+        alt: '닥터포스트 - 병원 블로그 의료광고법 준수',
       },
     ],
   },

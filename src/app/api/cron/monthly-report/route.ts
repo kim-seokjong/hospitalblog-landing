@@ -7,7 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthorizedCron } from '@/dev/lib/cron-auth';
 import { createAdminClient } from '@/dev/lib/supabase/server';
-import { PLANS, PAID_PLAN_IDS, isPaidPlanId } from '@/payment/lib/plans';
+import { PLANS, CONTENT_PLAN_IDS, isPaidPlanId } from '@/payment/lib/plans';
 import { extractNaverBlogId } from '@/content/lib/rank-tracking';
 import { sendEmail } from '@/payment/email/client';
 import { monthlyReportEmail } from '@/payment/email/templates';
@@ -69,7 +69,7 @@ async function collectActiveUserIds(
     const { data, error } = await admin
       .from('profiles')
       .select('id')
-      .in('plan', PAID_PLAN_IDS)
+      .in('plan', CONTENT_PLAN_IDS)
       .order('id', { ascending: true })
       .range(from, from + PROFILE_PAGE_SIZE - 1);
     if (error) throw new Error(`유료 플랜 사용자 조회 실패: ${error.message}`);

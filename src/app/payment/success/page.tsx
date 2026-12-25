@@ -30,10 +30,10 @@ export default function PaymentSuccessPage({ searchParams }: Props) {
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
-            href="/app?welcome=1"
+            href="/check"
             className="px-6 py-3 bg-[#ff4628] hover:bg-[#e63a1c] text-white rounded-lg font-semibold transition-colors"
           >
-            ✍️ 첫 글 만들기 (3분이면 충분해요)
+            우리 병원 주소 등록하기
           </Link>
           <Link
             href="/app/subscription"
@@ -44,7 +44,7 @@ export default function PaymentSuccessPage({ searchParams }: Props) {
         </div>
 
         <p className="text-xs text-[#5b6573] mt-6">
-          언제든 마이페이지에서 1클릭으로 해지할 수 있습니다.
+          구독 관리에서 언제든 해지할 수 있습니다.
         </p>
       </div>
     </main>

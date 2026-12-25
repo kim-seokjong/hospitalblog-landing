@@ -25,6 +25,7 @@ interface KpiDashboardProps {
 
 const PLAN_LABEL: Record<PlanType, string> = {
   free: '무료',
+  adcheck: '문구 검수',
   basic: '베이직', // 레거시
   standard: '스탠다드',
   standard_care: '스탠다드 케어',
@@ -36,6 +37,7 @@ const PLAN_LABEL: Record<PlanType, string> = {
 
 const PLAN_COLOR: Record<PlanType, string> = {
   free: '#4b5563',
+  adcheck: '#d92314',
   basic: '#6ee7b7', // emerald-300
   standard: '#10b981', // emerald-500
   standard_care: '#0d9488', // teal-600

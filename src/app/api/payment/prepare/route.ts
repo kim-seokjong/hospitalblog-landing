@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { randomUUID } from 'crypto'
 import { PLANS, PUBLIC_PLAN_IDS, isCarePlanId } from '@/payment/lib/plans'
-import { createPendingPayment } from '@/payment/lib/repository'
+import { createPendingPayment, hasActiveBillingKey } from '@/payment/lib/repository'
 import type { PlanId } from '@/payment/lib/plans'
 
 export async function POST(req: NextRequest) {
@@ -37,6 +37,11 @@ export async function POST(req: NextRequest) {
         { error: '케어 플랜 구독에는 계정 위임·발행 대행 특약(이용약관 제8조의2) 동의가 필요합니다' },
         { status: 400 },
       )
+    }
+
+    // 자동결제가 살아 있는 회원이 다시 결제하면 두 달치가 나간다.
+    if (await hasActiveBillingKey(user.id)) {
+      return NextResponse.json({ error: '이미 구독 중이십니다. 구독 관리에서 확인해 주세요.' }, { status: 409 })
     }
 
     const channelKey = process.env.PORTONE_CHANNEL_KEY_KPN_BILLING

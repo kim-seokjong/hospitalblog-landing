@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { getProfile, getActiveBillingKey, getUserPayments } from '@/payment/lib/repository'
-import { PLANS, isPaidPlanId } from '@/payment/lib/plans'
+import { PLANS, isContentPlanId, isPaidPlanId } from '@/payment/lib/plans'
 import CancelButton from './CancelButton'
 
 export const dynamic = 'force-dynamic'
@@ -55,10 +55,10 @@ export default async function SubscriptionPage() {
     <main className="min-h-screen bg-[#eaeef4] text-[#202020]">
       <header className="border-b border-[#b4bfce] bg-white/85 backdrop-blur sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/app" className="text-base font-bold text-[#202020] flex items-center gap-2">
+          <Link href={planInfo && !isContentPlanId(planInfo.id) ? '/check' : '/app'} className="text-base font-bold text-[#202020] flex items-center gap-2">
             <span>🏥</span> 닥터포스트
           </Link>
-          <Link href="/app" className="text-xs text-[#5b6573] hover:text-[#202020] transition-colors">
+          <Link href={planInfo && !isContentPlanId(planInfo.id) ? '/check' : '/app'} className="text-xs text-[#5b6573] hover:text-[#202020] transition-colors">
             ← 앱으로
           </Link>
         </div>
@@ -109,14 +109,14 @@ export default async function SubscriptionPage() {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <Field label="플랜" value={planInfo.name} />
                 <Field label="월 요금" value={formatAmount(planInfo.price)} />
-                <Field
+                {isContentPlanId(planInfo.id) && <Field
                   label="이번 달 사용량"
                   value={
                     planInfo.usageLimit === -1
                       ? `${profile?.usage_count ?? 0}건 (무제한)`
                       : `${profile?.usage_count ?? 0} / ${planInfo.usageLimit}건`
                   }
-                />
+                />}
                 <Field label="구독 만료일" value={formatDate(profile?.plan_expires_at ?? null)} />
                 {billingKey && (
                   <>
@@ -143,7 +143,7 @@ export default async function SubscriptionPage() {
               {!isActiveSubscription && (
                 <div className="pt-4 border-t border-[#b4bfce]">
                   <Link
-                    href="/#pricing"
+                    href="/pricing"
                     className="block w-full py-3 rounded-lg text-sm font-semibold text-center bg-[#ff4628] hover:bg-[#e63a1c] text-white transition-colors"
                   >
                     재구독 하기
@@ -155,7 +155,7 @@ export default async function SubscriptionPage() {
             <div className="text-center py-6">
               <p className="text-[#5b6573] mb-4">활성 구독이 없습니다.</p>
               <Link
-                href="/#pricing"
+                href="/pricing"
                 className="inline-block px-6 py-2.5 rounded-lg text-sm font-semibold bg-[#ff4628] hover:bg-[#e63a1c] text-white transition-colors"
               >
                 구독 시작하기

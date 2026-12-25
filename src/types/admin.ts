@@ -1,6 +1,7 @@
 // 'basic'·'pro'·'pro12_pro' 는 레거시(신규 판매 중단)이나 기존 구독자 집계를 위해 유지한다.
 export type PlanType =
   | 'free'
+  | 'adcheck'
   | 'basic'
   | 'standard'
   | 'standard_care'

@@ -1,18 +1,18 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import Script from 'next/script'
-import PricingSection from '@/payment/components/PricingSection'
-import PricingFaqSection from '@/payment/components/PricingFaqSection'
+import { Notice, SiteFooter, SiteHeader } from '@/components/adcheck/Chrome'
+import PricePanel from '@/components/adcheck/PricePanel'
+import s from '@/components/adcheck/adcheck.module.css'
 import PricingTracker from '@/dev/components/PricingTracker'
 import JsonLd from '@/dev/lib/seo/JsonLd'
 import { buildFaqPageJsonLd, buildPricingJsonLd } from '@/dev/lib/seo/schemas'
 import { PRICING_FAQS } from '@/payment/lib/pricingFaq'
 
 export const metadata: Metadata = {
-  title: '요금제',
-  // ⚠️판매 중인 플랜만 적는다. '프로'는 2026-07-31 판매 중단(hidden) 인데
-  //   이 문구에 남아 있어 검색·AI 답변이 없는 요금제를 인용하고 있었다(2026-08-31 주간점검).
+  title: '요금',
   description:
-    '닥터포스트 요금제 안내. 병원 블로그 자동 작성 스탠다드·스탠다드 케어 및 올인원(블로그+영상+멀티채널) 월 구독.',
+    '닥터포스트 의료광고 문구 검수는 월 49,000원 하나입니다. 글 붙여넣기 검사, 이미 올린 블로그·홈페이지 글 검사, 새 글 알림이 모두 들어 있습니다.',
 }
 
 export default function PricingPage() {
@@ -21,16 +21,21 @@ export default function PricingPage() {
       <JsonLd data={buildPricingJsonLd()} />
       <JsonLd data={buildFaqPageJsonLd(PRICING_FAQS)} />
       <PricingTracker />
-      <Script
-        src="https://cdn.portone.io/v2/browser-sdk.js"
-        strategy="lazyOnload"
-      />
-      <main className="min-h-screen bg-[#eaeef4]">
-        <div className="pt-16">
-          <PricingSection />
-          <PricingFaqSection />
-        </div>
-      </main>
+      <Script src="https://cdn.portone.io/v2/browser-sdk.js" strategy="lazyOnload" />
+      <div className={s.page}>
+        <SiteHeader><Link href="/#tool">내 글 검사하기</Link><Link href="/check">우리 병원 글 보기</Link></SiteHeader>
+        <main>
+          <PricePanel />
+          <section className={s.b} style={{ paddingBottom: 30 }}>
+            <div className={s.w}>
+              <h2>결제와 해지</h2>
+              <dl className={s.faq}>{PRICING_FAQS.map((f) => <div key={f.question}><dt>{f.question}</dt><dd>{f.answer}</dd></div>)}</dl>
+            </div>
+          </section>
+          <Notice />
+        </main>
+        <SiteFooter />
+      </div>
     </>
   )
 }

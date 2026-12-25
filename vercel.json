@@ -120,6 +120,10 @@
     {
       "path": "/api/cron/email-retry",
       "schedule": "30 22 * * *"
+    },
+    {
+      "path": "/api/cron/adcheck-watch",
+      "schedule": "20 23 * * *"
     }
   ]
 }

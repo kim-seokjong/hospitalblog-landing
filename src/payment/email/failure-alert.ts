@@ -35,6 +35,7 @@ export type EmailFeature =
   | 'trial-report'
   | 'trial-digest'
   | 'registry-health'
+  | 'adcheck-alert'
   | 'other';
 
 /** 알림에 찍히는 사람이 읽는 이름. 개인정보가 아니라 **기능 이름**만 들어간다. */
@@ -48,6 +49,7 @@ const FEATURE_LABELS: Readonly<Record<EmailFeature, string>> = {
   'trial-report': '체험 종료 리포트',
   'trial-digest': '체험 리포트 대표 다이제스트',
   'registry-health': '병원 조회 장애 알림',
+  'adcheck-alert': '문구 검수 새 글 알림',
   other: '미지정(호출부에서 기능명 미전달)',
 };
 

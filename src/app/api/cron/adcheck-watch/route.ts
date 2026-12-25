@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from 'next/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { alertMail } from '@/content/lib/adcheck/mail';
+import { activeFindings, watchUser } from '@/content/lib/adcheck/scan-service';
+import type { PostRow } from '@/content/lib/adcheck/store';
+import { createSupabaseStore } from '@/content/lib/adcheck/supabase-store';
+import { isAuthorizedCron } from '@/dev/lib/cron-auth';
+import { createAdminClient } from '@/dev/lib/supabase/server';
+import { isAdmin } from '@/hr/lib/admin';
+import { sendEmail } from '@/payment/email/client';
+import { isActivePlan } from '@/payment/lib/plans';
+
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
+
+// 마지막 회원의 목록 읽기(최대 50초쯤)와 글 한 묶음(최대 70초쯤)이 끝날 시간을 남긴다.
+const BUDGET_MS = 170_000;
+const PER_USER_MS = 60_000;
+const MAX_SOURCES = 1000;
+
+async function memberIds(db: SupabaseClient): Promise<readonly string[]> {
+  // 오래 못 살핀 곳부터. 시간이 모자라 밀린 곳이 다음 날 먼저 온다.
+  const { data, error } = await db.from('adcheck_sources').select('user_id')
+    .order('last_listed_at', { ascending: true, nullsFirst: true }).limit(MAX_SOURCES);
+  if (error) throw new Error(`회원 조회 실패: ${error.message}`);
+  return [...new Set(data.map((r) => r.user_id as string))];
+}
+
+/** 보낸 뒤에 표시를 지운다. 중간에 끊기면 같은 알림이 한 번 더 갈 수 있지만, 알림이 사라지지는 않는다. */
+async function notify(db: SupabaseClient, userId: string, email: string): Promise<boolean> {
+  const waiting = await db.from('adcheck_posts').select('*').eq('user_id', userId).eq('alert', true).eq('due', false);
+  if (waiting.error) throw new Error(`알림 조회 실패: ${waiting.error.message}`);
+  const rows = waiting.data as PostRow[];
+  if (rows.length === 0) return false;
+  const posts = rows.filter((p) => p.status === 'open' && activeFindings(p.findings, p.dismissed).length > 0);
+  if (posts.length > 0) {
+    const sent = await sendEmail({ to: email, ...alertMail(posts), feature: 'adcheck-alert' });
+    if (!sent.success) throw new Error('알림 메일 발송 실패. 다음 날 다시 보낸다.');
+  }
+  // 보내는 사이 다시 검사된 글(checked_at 이 바뀐 글)은 새 알림이므로 지우지 않는다.
+  for (const p of rows) {
+    const clear = db.from('adcheck_posts').update({ alert: false }).eq('id', p.id);
+    const { error } = await (p.checked_at ? clear.eq('checked_at', p.checked_at) : clear.is('checked_at', null));
+    if (error) throw new Error(`알림 표시 지우기 실패: ${error.message}`);
+  }
+  return posts.length > 0;
+}
+
+export async function GET(req: NextRequest) {
+  if (!isAuthorizedCron(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const deadline = Date.now() + BUDGET_MS;
+  const tally = { watched: 0, mailed: 0, failed: 0, left: 0 };
+  try {
+    const db = createAdminClient();
+    const store = createSupabaseStore(db);
+    for (const userId of await memberIds(db)) {
+      if (Date.now() >= deadline) {
+        tally.left += 1;
+        continue;
+      }
+      try {
+        const { data: profile, error } = await db.from('profiles').select('email, plan, plan_expires_at').eq('id', userId).single();
+        if (error) throw new Error(error.message);
+        if (!isAdmin(profile.email) && !isActivePlan(profile.plan, profile.plan_expires_at)) continue;
+        await watchUser(userId, { store }, Math.min(deadline, Date.now() + PER_USER_MS));
+        tally.watched += 1;
+        if (profile.email && (await notify(db, userId, profile.email))) tally.mailed += 1;
+      } catch (error) {
+        tally.failed += 1;
+        console.error('[adcheck-watch] 회원 처리 실패:', userId, error instanceof Error ? error.message : error);
+      }
+    }
+    return NextResponse.json({ ok: tally.failed === 0, ...tally }, { status: tally.failed > 0 ? 500 : 200 });
+  } catch (error) {
+    console.error('[adcheck-watch] 실패:', error instanceof Error ? error.message : error);
+    return NextResponse.json({ ok: false, ...tally }, { status: 500 });
+  }
+}

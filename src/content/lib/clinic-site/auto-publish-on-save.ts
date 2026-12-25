@@ -18,7 +18,7 @@
 
 import { revalidatePath } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isActivePlan } from '@/payment/lib/plans';
+import { isActiveContentPlan } from '@/payment/lib/plans';
 import { validateComplianceReport } from '@/content/lib/compliance-report';
 import { decideAutoPublishOnSave } from './publish-gate';
 import type { AutoPublishSkipReason } from './publish-gate';
@@ -87,7 +87,7 @@ export async function autoPublishSavedPost(
     const decision = decideAutoPublishOnSave({
       cadence: profile.site_publish_cadence,
       siteSlug: profile.site_slug,
-      subscriptionActive: isActivePlan(profile.plan, profile.plan_expires_at),
+      subscriptionActive: isActiveContentPlan(profile.plan, profile.plan_expires_at),
       // 수동 발행(/api/mypage/site-publish)과 같은 스냅샷 게이트 +
       // 서버가 본문을 직접 A층 재검사(위조·낡은 스냅샷 방어) — server-publish-gate.ts.
       blockReason: serverPublishBlockReason(

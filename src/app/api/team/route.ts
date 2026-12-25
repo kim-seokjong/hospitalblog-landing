@@ -23,6 +23,7 @@ interface TeamMemberRow {
 // 번들·신규 플랜이 빠져 0(팀 기능 차단)으로 조용히 떨어지는 버그가 있었다.
 const PLAN_LIMITS: Record<PlanId | 'free', number> = {
   free: 0,
+  adcheck: 0, // 문구 검수 전용
   basic: 2,
   standard: 5,
   standard_care: 5,

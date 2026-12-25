@@ -14,6 +14,11 @@ function getAdmin() {
   )
 }
 
+/** 200 을 주면 포트원은 끝난 줄 안다. 처리하지 못했으면 실패로 답해 다시 보내게 한다(재처리는 멱등). */
+function retryLater() {
+  return NextResponse.json({ error: '처리하지 못했습니다' }, { status: 500 })
+}
+
 export async function POST(req: NextRequest) {
   const rawBody = await req.text()
 
@@ -81,6 +86,7 @@ export async function POST(req: NextRequest) {
         .update({ error: msg })
         .match({ provider: 'portone', event_type: eventType, payment_id: paymentId, signature })
       console.error('webhook verifyAndActivate error:', msg)
+      return retryLater()
     }
   }
 
@@ -108,6 +114,7 @@ export async function POST(req: NextRequest) {
         .update({ error: msg })
         .match({ provider: 'portone', event_type: eventType, payment_id: paymentId, signature })
       console.error('webhook cancelAndDeactivate error:', msg)
+      return retryLater()
     }
   }
 

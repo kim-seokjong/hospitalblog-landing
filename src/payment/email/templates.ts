@@ -16,7 +16,7 @@ import {
   formatPrice,
 } from './layout'
 
-const SUBSCRIPTION_URL = 'https://www.hospitalblog.kr/subscription'
+const SUBSCRIPTION_URL = 'https://www.hospitalblog.kr/app/subscription'
 
 interface BillingNotifyParams {
   planName: string

@@ -7,6 +7,7 @@ import {
   markPaymentCancelled,
   expireUserPlan,
   cancelActiveBillingKeys,
+  hasNewerPaidPayment,
 } from './repository'
 import { PLANS } from './plans'
 import type { PlanId } from './plans'
@@ -131,8 +132,11 @@ export async function cancelAndDeactivate(
     })
   }
 
-  await expireUserPlan(dbPayment.user_id)
-  await cancelActiveBillingKeys(dbPayment.user_id)
+  // 지난 결제의 환불 알림이 늦게 오면 그 사이 새로 낸 구독까지 꺼진다. 나중 결제가 살아 있으면 구독은 둔다.
+  if (!(await hasNewerPaidPayment(dbPayment))) {
+    await expireUserPlan(dbPayment.user_id)
+    await cancelActiveBillingKeys(dbPayment.user_id)
+  }
 
   return {
     paymentId,

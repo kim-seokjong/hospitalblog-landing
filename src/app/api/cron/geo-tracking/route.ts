@@ -24,7 +24,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthorizedCron } from '@/dev/lib/cron-auth';
 import { createAdminClient } from '@/dev/lib/supabase/server';
-import { PAID_PLAN_IDS } from '@/payment/lib/plans';
+import { CONTENT_PLAN_IDS } from '@/payment/lib/plans';
 import { getEnabledEngines } from '@/content/lib/geo-engines';
 import { runGeoTracking } from '@/content/lib/geo-engines/run-tracking';
 import type {
@@ -103,7 +103,7 @@ function createSupabaseGateway(admin: AdminClient, engineIds: readonly string[])
       const { count, error } = await admin
         .from('profiles')
         .select('id', { count: 'exact', head: true })
-        .in('plan', PAID_PLAN_IDS)
+        .in('plan', CONTENT_PLAN_IDS)
         .abortSignal(timeoutSignal(timeoutMs));
       return { count: count ?? null, error: toDbError(error) };
     },
@@ -112,7 +112,7 @@ function createSupabaseGateway(admin: AdminClient, engineIds: readonly string[])
       const { data, error } = await admin
         .from('profiles')
         .select('id, hospital_name, region, specialty, hospital_keywords, naver_blog_url')
-        .in('plan', PAID_PLAN_IDS)
+        .in('plan', CONTENT_PLAN_IDS)
         .order('id', { ascending: true })
         .limit(limit)
         .abortSignal(timeoutSignal(timeoutMs));

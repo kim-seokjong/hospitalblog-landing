@@ -27,7 +27,7 @@ export function renderLayout({ preheader, bodyHtml }: LayoutParams): string {
           <tr>
             <td style="padding:32px 40px 24px 40px;border-bottom:1px solid ${BORDER_COLOR};">
               <div style="font-size:22px;font-weight:700;color:${BRAND_COLOR};letter-spacing:-0.5px;">닥터포스트</div>
-              <div style="font-size:13px;color:${MUTED_COLOR};margin-top:4px;">병원 블로그 자동화 SaaS</div>
+              <div style="font-size:13px;color:${MUTED_COLOR};margin-top:4px;">의료광고 문구 검수</div>
             </td>
           </tr>
           <tr>
@@ -39,7 +39,7 @@ export function renderLayout({ preheader, bodyHtml }: LayoutParams): string {
             <td style="padding:24px 40px;background-color:#f9fafb;border-top:1px solid ${BORDER_COLOR};font-size:12px;color:${MUTED_COLOR};">
               <p style="margin:0 0 8px 0;">본 메일은 닥터포스트 구독 서비스 이용에 따른 자동 안내입니다.</p>
               <p style="margin:0 0 8px 0;">문의: <a href="mailto:terro6936@naver.com" style="color:${BRAND_COLOR};text-decoration:none;">terro6936@naver.com</a> · 카카오톡 채널 <a href="https://pf.kakao.com/_xefMRX" style="color:${BRAND_COLOR};text-decoration:none;">광고진정성</a></p>
-              <p style="margin:0;">구독 관리: <a href="https://www.hospitalblog.kr/subscription" style="color:${BRAND_COLOR};text-decoration:none;">www.hospitalblog.kr/subscription</a></p>
+              <p style="margin:0;">구독 관리: <a href="https://www.hospitalblog.kr/app/subscription" style="color:${BRAND_COLOR};text-decoration:none;">www.hospitalblog.kr/app/subscription</a></p>
             </td>
           </tr>
         </table>

@@ -91,6 +91,9 @@ export default function BillingButton({
         throw new Error(msg ?? '결제 처리 실패')
       }
 
+      // 앞선 결제를 이어받았으면 그 결제번호로 간다.
+      const done: { paymentId?: string } = await confirmRes.json()
+
       // PortOne 빌링키 발급 + 서버 결제 확정이 모두 성공한 지점 = 결제 성공 콜백.
       // 리다이렉트 직전에 발송해 성공 페이지 새로고침으로 인한 중복 집계를 피한다.
       trackEvent('Purchase', {
@@ -101,7 +104,7 @@ export default function BillingButton({
         currency: 'KRW',
       })
 
-      router.push(`/payment/success?paymentId=${paymentId}`)
+      router.push(`/payment/success?paymentId=${done.paymentId ?? paymentId}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : '결제 중 오류가 발생했습니다')
     } finally {

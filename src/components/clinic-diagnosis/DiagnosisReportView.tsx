@@ -793,11 +793,10 @@ export default function DiagnosisReportView({
         </div>
       )}
 
-      {/* 결과 맨 아래 전환 — 2026-10-08 부터 「맡기기」 견적이 주 버튼, 셀프 가입(무료 2편)은 보조 링크 */}
+      {/* 결과 맨 아래 전환 — 2026-10-08 부터 「맡기기」 견적이 주 버튼, 보조 링크는 문구 검사 */}
       <DiagnosisCta
         headline={offerHeadline(cta, offer)}
         offer={offer}
-        hospitalName={clinic.name}
         shareToken={shareToken}
       />
 

@@ -112,6 +112,8 @@ export async function claimChargeAttempt(billingKeyId: string, now: Date): Promi
     .from('billing_keys')
     .update({ last_charge_attempt_at: now.toISOString(), updated_at: now.toISOString() })
     .eq('id', billingKeyId)
+    // 목록을 읽은 뒤 해지했거나 카드를 바꿨으면 청구하지 않는다.
+    .eq('status', 'ACTIVE')
     .or(`last_charge_attempt_at.is.null,last_charge_attempt_at.lt.${todayStart.toISOString()}`)
     .select('id')
   if (error) throw new Error(`claim 실패(charge): ${error.message}`)
@@ -169,8 +171,9 @@ export async function recordChargeAttempt(params: {
 }
 
 export async function cancelBillingKey(billingKeyId: string): Promise<void> {
-  await getAdmin()
+  const { error } = await getAdmin()
     .from('billing_keys')
     .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
     .eq('id', billingKeyId)
+  if (error) throw new Error(`자동결제 해지 저장 실패: ${error.message}`)
 }

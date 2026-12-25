@@ -71,7 +71,7 @@ function printReceipt(payment: Payment) {
     </head>
     <body>
       <div class="logo">닥터포스트</div>
-      <div class="subtitle">의료광고법 준수 병원 블로그 자동화</div>
+      <div class="subtitle">의료광고 문구 검수</div>
       <div class="bizno">사업자번호: 추후 입력 예정</div>
       <hr class="divider-bold" />
       <div class="row"><span class="label">결제일</span><span class="value">${paidAt}</span></div>

@@ -1,0 +1,122 @@
+import { createHash } from 'node:crypto';
+import { checkCompliance } from '../medical-compliance.ts';
+import { classifyComplianceRisk } from '../clinic-diagnosis/compliance-scan.ts';
+import { reasonKeyOf, reasonText, type ReasonKey } from './reasons.ts';
+import { ruleRewrite } from './rule-rewrite.ts';
+import { normalizeText, splitSentences } from './sentences.ts';
+import type { Finding, FindingLevel, InspectResult } from './types.ts';
+
+export const MAX_FINDINGS = 60;
+
+/** 같은 낱말이지만 광고 주장이 아닌 흔한 쓰임. 지우지 않고 「확인」으로만 내린다. */
+const EVERYDAY_USE: readonly RegExp[] = [
+  /100%\s*(?:사전\s*)?(?:예약|면\b|순면)/,
+  /최고\s*(?:혈압|기온|온도|체온)/,
+  /최초\s*(?:방문|내원|진료|1회|검사|발병|증상)/,
+  /제일\s*먼저|제일\s*(?:아프|힘들|불편|걱정)/,
+];
+
+const LEVEL_ORDER: Readonly<Record<FindingLevel, number>> = { urgent: 0, fix: 1, look: 2 };
+
+interface Signal {
+  readonly level: FindingLevel;
+  readonly phrase: string | null;
+  readonly key: ReasonKey;
+}
+
+/** 공백 차이는 같은 문장으로 본다. */
+export function findingId(sentence: string): string {
+  return createHash('sha256').update(sentence.replace(/\s+/g, '')).digest('hex').slice(0, 16);
+}
+
+function levelOf(severity: string): FindingLevel {
+  if (severity === 'CRITICAL' || severity === 'HIGH') return 'urgent';
+  return severity === 'MEDIUM' ? 'fix' : 'look';
+}
+
+/** 엔진의 word 는 규칙어라 띄어쓰기가 원문과 다를 수 있다. 원문에 있는 모양으로 되돌린다. */
+export function phraseIn(sentence: string, word: string): string | null {
+  if (!word.trim()) return null;
+  if (sentence.includes(word)) return word;
+  const loose = [...word.replace(/\s+/g, '')]
+    .map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('\\s*');
+  return new RegExp(loose, 'i').exec(sentence)?.[0] ?? null;
+}
+
+function signalsOf(sentence: string): readonly Signal[] {
+  const { violations, warnings } = checkCompliance(sentence);
+  const fromViolations = violations.map((v): Signal => {
+    const phrase = phraseIn(sentence, v.word);
+    const demoted = classifyComplianceRisk(`${v.rule} ${v.word}`, sentence, v.word).demoted;
+    const everyday = isEverydayUse(sentence, phrase);
+    return {
+      level: demoted || everyday ? 'look' : levelOf(v.severity),
+      phrase,
+      key: reasonKeyOf(`${v.rule} ${v.word}`),
+    };
+  });
+  const fromWarnings = warnings.map((w): Signal => ({ level: 'look', phrase: null, key: reasonKeyOf(w) }));
+  return [...fromViolations, ...fromWarnings];
+}
+
+function isEverydayUse(sentence: string, phrase: string | null): boolean {
+  if (!phrase) return false;
+  return EVERYDAY_USE.some((pattern) => {
+    const hit = pattern.exec(sentence)?.[0];
+    // 같은 낱말이 다른 자리에 또 있으면(「최고 혈압… 최고의 병원」) 내리지 않는다.
+    return Boolean(hit?.includes(phrase)) && sentence.split(phrase).length === 2;
+  });
+}
+
+function toFinding(sentence: string, signals: readonly Signal[]): Finding {
+  const level = signals.reduce<FindingLevel>(
+    (top, s) => (LEVEL_ORDER[s.level] < LEVEL_ORDER[top] ? s.level : top),
+    'look',
+  );
+  // 이유는 등급을 정한 신호의 것을 먼저 보여 준다.
+  const ordered = [...signals].sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+  const keys = [...new Set(ordered.map((s) => s.key))];
+  const phrases = [...new Set(ordered.flatMap((s) => (s.phrase ? [s.phrase] : [])))];
+  return {
+    id: findingId(sentence),
+    level,
+    sentence,
+    phrases,
+    reasons: keys.slice(0, 3).map(reasonText),
+    suggestion: level === 'look' ? null : ruleRewrite(sentence, keys),
+    by: 'rule',
+  };
+}
+
+export function sortFindings(findings: readonly Finding[]): readonly Finding[] {
+  return [...findings].sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+}
+
+/** 규칙만으로 검사한다. 결과는 급한 순서. */
+export function inspectText(raw: string): InspectResult {
+  const sentences = [...new Set(splitSentences(raw))];
+  const bySentence = new Map<string, readonly Signal[]>();
+  for (const sentence of sentences) {
+    const signals = signalsOf(sentence);
+    if (signals.length > 0) bySentence.set(sentence, signals);
+  }
+
+  // 문장 경계를 넘어야 잡히는 규칙이 있어 본문 전체로 한 번 더 본다.
+  const whole = normalizeText(raw);
+  const found = [...bySentence.keys()];
+  for (const v of checkCompliance(whole).violations) {
+    const phrase = v.word.trim();
+    if (!phrase || found.some((s) => phraseIn(s, phrase))) continue;
+    const near = sentences.find((s) => phraseIn(s, phrase));
+    const sentence = near ?? whole.slice(v.index, v.index + 120).replace(/\s+/g, ' ').trim();
+    if (!sentence) continue;
+    const signal: Signal = {
+      level: levelOf(v.severity), phrase: phraseIn(sentence, phrase), key: reasonKeyOf(`${v.rule} ${v.word}`),
+    };
+    bySentence.set(sentence, [...(bySentence.get(sentence) ?? []), signal]);
+  }
+
+  const findings = [...bySentence].map(([sentence, signals]) => toFinding(sentence, signals));
+  return { findings: sortFindings(findings).slice(0, MAX_FINDINGS), sentenceCount: sentences.length };
+}

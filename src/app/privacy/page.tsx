@@ -17,7 +17,7 @@ export default function PrivacyPage() {
             ← 홈으로
           </Link>
           <h1 className="text-3xl font-bold text-[#202020] mb-3">개인정보처리방침</h1>
-          <p className="text-sm text-[#5b6573]">시행일: 2026년 5월 2일 &nbsp;|&nbsp; 최종 수정: 2026년 6월 22일</p>
+          <p className="text-sm text-[#5b6573]">시행일: 2026년 5월 2일 &nbsp;|&nbsp; 최종 수정: 2026년 12월 25일</p>
         </div>
 
         <div className="space-y-10 text-sm leading-relaxed">
@@ -54,6 +54,14 @@ export default function PrivacyPage() {
                   <li>IP 주소, 접속 기기 정보, 브라우저 종류</li>
                   <li>서비스 이용 기록(생성 횟수, 접속 일시)</li>
                   <li>쿠키(세션 유지 목적)</li>
+                </ul>
+              </div>
+              <div>
+                <p className="font-medium text-[#202020] mb-2">문구 검수 이용 시</p>
+                <ul className="list-disc list-inside space-y-1 text-[#4a4f55] ml-2">
+                  <li>등록한 블로그·홈페이지 주소, 공개된 글의 주소와 제목, 고칠 문장과 검사 결과</li>
+                  <li>붙여넣은 글은 검사에만 쓰고 회사 서버에 저장하지 않습니다. 환자 이름·연락처 등 개인정보는 넣지 말아 주세요.</li>
+                  <li>가입 전 체험 횟수 확인을 위한 IP 주소의 암호화 값(이틀 뒤 순차 삭제)</li>
                 </ul>
               </div>
               <div>
@@ -145,7 +153,7 @@ export default function PrivacyPage() {
                 <tbody>
                   {[
                     ['Supabase Inc.', '회원 인증 및 데이터베이스 운영'],
-                    ['Anthropic / OpenAI', 'AI 콘텐츠 생성 처리 (입력 데이터 임시 처리)'],
+                    ['Anthropic / OpenAI', '문구 검수 및 AI 콘텐츠 생성 처리 (입력 데이터 임시 처리)'],
                     ['fal.ai', 'AI 이미지·영상 및 AI 가상 진행자 립싱크 영상 생성 처리 (입력 데이터 임시 처리)'],
                     ['한국결제네트웍스(KPN)', '신용/체크카드 결제 처리'],
                     ['포트원(PortOne)', '결제 연동 대행(빌링키 발급·결제 게이트웨이)'],
@@ -252,7 +260,7 @@ export default function PrivacyPage() {
           </section>
 
           <p className="text-xs text-[#5b6573] pt-6 border-t border-[#b4bfce]">
-            본 방침은 2026년 5월 2일부터 적용됩니다. (최종 수정: 2026년 6월 22일)
+            본 방침은 2026년 5월 2일부터 적용됩니다. (최종 수정: 2026년 12월 25일)
           </p>
         </div>
       </div>

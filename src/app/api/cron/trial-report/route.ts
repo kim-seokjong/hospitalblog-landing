@@ -26,7 +26,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAuthorizedCron } from '@/dev/lib/cron-auth';
 import { createAdminClient } from '@/dev/lib/supabase/server';
-import { PAID_PLAN_IDS } from '@/payment/lib/plans';
+import { CONTENT_PLAN_IDS } from '@/payment/lib/plans';
 import { sendEmail } from '@/payment/email/client';
 import { aggregateRankings, type RankingPointRow } from '@/content/lib/monthly-report';
 import { scoreGeoReadiness } from '@/content/lib/geo-tracking';
@@ -141,7 +141,7 @@ async function collectCandidates(admin: Admin, now: Date): Promise<TrialCandidat
   const { data: planRows, error: planErr } = await admin
     .from('profiles')
     .select('id, plan_expires_at')
-    .in('plan', PAID_PLAN_IDS)
+    .in('plan', CONTENT_PLAN_IDS)
     .not('plan_expires_at', 'is', null)
     .gte('plan_expires_at', startIso)
     .lt('plan_expires_at', endIso)

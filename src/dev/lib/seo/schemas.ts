@@ -7,12 +7,10 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site'
 export type JsonLdData = Record<string, unknown>
 
 const APP_FEATURES = [
-  'AI 병원 블로그 글 자동 작성',
-  '의료광고법(의료법 제56조) 기준 표현 검토',
-  '네이버 SEO 체크리스트 분석',
-  'AI 이미지·카드뉴스 생성',
-  '네이버 검색 트렌드 분석',
-  '중복 콘텐츠(독창성) 검사',
+  '붙여넣은 글의 의료광고 문구 검사',
+  '네이버 블로그·홈페이지에 올린 글 검사',
+  '문장마다 이유와 바꿔 쓸 문장 안내',
+  '새 글 자동 확인과 메일 알림',
 ]
 
 /** 운영사(광고진정성) Organization 스키마 */
@@ -22,7 +20,7 @@ export function buildOrganizationJsonLd(): JsonLdData {
     '@type': 'Organization',
     name: '광고진정성',
     url: SITE_URL,
-    description: '병의원 전문 광고대행사. 병원 마케팅 SaaS 닥터포스트 운영.',
+    description: '병의원 전문 광고대행사. 의료광고 문구 검수 서비스 닥터포스트 운영.',
     address: {
       '@type': 'PostalAddress',
       addressLocality: '대구광역시 수성구',
@@ -97,10 +95,7 @@ export function buildPricingJsonLd(): JsonLdData {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: `${SITE_NAME} 구독`,
-    // ⚠️'프로'는 판매 중단(hidden) 이라 뺐다. offers 는 아래에서 hidden 을 걸러 내는데
-    //   이 설명문만 낡아 있었다(2026-08-31 주간점검).
-    description:
-      '병원 블로그·영상·멀티채널 콘텐츠 자동 생성 월 구독 서비스. 스탠다드·케어 및 올인원 요금제 제공.',
+    description: '병원 블로그와 홈페이지 글의 의료광고 문구를 검사하는 월 구독 서비스.',
     brand: { '@type': 'Brand', name: SITE_NAME },
     offers: Object.values(PLANS).filter((plan) => !plan.hidden).map((plan) => ({
       '@type': 'Offer',

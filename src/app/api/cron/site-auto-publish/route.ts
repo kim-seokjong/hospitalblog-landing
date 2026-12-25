@@ -49,7 +49,7 @@ import {
 } from '@/content/lib/clinic-site/auto-publish-claim';
 import { clinicSiteHost, clinicSiteUrl } from '@/content/lib/clinic-site/slug';
 import { notifyIndexNow } from '@/content/lib/clinic-site/indexnow-submit';
-import { isActivePlan } from '@/payment/lib/plans';
+import { isActiveContentPlan } from '@/payment/lib/plans';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -247,7 +247,7 @@ export async function GET(req: NextRequest) {
 
       // 구독 해지·만료 회원: 새 글 자동 발행만 멈춘다.
       // (이미 발행된 글은 내리지 않는다 — 색인 자산 보존 + 재구독 유인)
-      if (!isActivePlan(profile.plan, profile.plan_expires_at)) {
+      if (!isActiveContentPlan(profile.plan, profile.plan_expires_at)) {
         inactiveSkipped++;
         continue;
       }

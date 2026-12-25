@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { PLANS, isPaidPlanId } from '@/payment/lib/plans';
+import { PLANS, isContentPlanId } from '@/payment/lib/plans';
 
 export async function checkAndCreateUsageWarning(
   userId: string,
@@ -14,7 +14,7 @@ export async function checkAndCreateUsageWarning(
   if (profileError || !profile) return;
 
   // 유료 플랜만 사용량 경고 대상 (free/null은 가드에서 0건 차단)
-  if (!isPaidPlanId(profile.plan)) return;
+  if (!isContentPlanId(profile.plan)) return;
 
   const plan = PLANS[profile.plan];
   if (!plan) return;
@@ -65,7 +65,7 @@ export async function createPaymentSuccessNotification(
     user_id: userId,
     type: 'payment_success',
     title: '결제 완료',
-    message: `${planName} 플랜이 성공적으로 활성화되었습니다. 이번 달 AI 생성 서비스를 마음껏 이용하세요!`,
+    message: `${planName} 플랜이 성공적으로 활성화되었습니다. 이제 바로 이용하실 수 있습니다.`,
     is_read: false,
   });
 }

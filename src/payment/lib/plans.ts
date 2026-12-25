@@ -1,6 +1,9 @@
 // 플랜 정의 (단일 소스). 결제·사용량 가드·마이페이지·관리자·SEO 가 모두 참조한다.
 //
-// 플랜 구조 (2026-07-31 개편: 무제한 2종 판매 중단 → 발행 대행 "케어" 2종 신설):
+// 2026-12-25: 새로 파는 것은 adcheck(의료광고 문구 검수 월 49,000원) 하나다.
+//   아래 글 생성 플랜은 모두 hidden. 기존 구독자만 유지한다.
+//
+// 이전 플랜 구조 (2026-07-31 개편: 무제한 2종 판매 중단 → 발행 대행 "케어" 2종 신설):
 //   [블로그 전용 — DoctorPost]
 //     standard       스탠다드      ₩199,000  블로그 20 + 이미지 (셀프 발행)
 //     standard_care  스탠다드 케어 ₩399,000  블로그 20 + **네이버 발행 대행**
@@ -16,6 +19,7 @@
 // 무제한 플랜은 마진 변동 리스크만 있었다. 대행 티어가 같은 가격점(399k/699k)을 대체한다.
 
 export type PlanId =
+  | 'adcheck' // 2026-12-25 신설: 의료광고 문구 검수. 글 생성 한도는 없다(아래 isContentPlanId)
   | 'basic' // LEGACY (hidden)
   | 'standard'
   | 'standard_care'
@@ -24,7 +28,7 @@ export type PlanId =
   | 'growth_care'
   | 'pro12_pro' // LEGACY (hidden, 2026-07-31 판매 중단)
 
-export type PlanCategory = 'blog' | 'bundle'
+export type PlanCategory = 'adcheck' | 'blog' | 'bundle'
 
 /**
  * 분리된 사용 한도.
@@ -63,6 +67,23 @@ export interface Plan {
 }
 
 export const PLANS: Record<PlanId, Plan> = {
+  // ───────────── 의료광고 문구 검수 (2026-12-25~ 유일한 공개 상품) ─────────────
+  adcheck: {
+    id: 'adcheck',
+    name: '의료광고 문구 검수',
+    category: 'adcheck',
+    price: 49000,
+    limits: { blog: 0, video: 0, channels: 0 },
+    usageLimit: 0,
+    features: [
+      '글 붙여넣기 검수',
+      '이미 올린 네이버 블로그·홈페이지 글 검사',
+      '문장마다 이유와 고친 문장',
+      '새 글이 올라오면 자동 검사, 고칠 문장이 있을 때만 메일 알림',
+      '한 달 점검 기록',
+    ],
+  },
+
   // ──────────────────────────────────────────────────────────────
   // LEGACY: 베이직은 신규 공개 판매를 중단했다(2026-06 개편).
   // 기존 베이직 구독자(grandfathered)의 사용량/결제 enforce 를 위해 정의는 유지한다.
@@ -96,6 +117,7 @@ export const PLANS: Record<PlanId, Plan> = {
       'SEO 분석',
       '네이버 검색 트렌드',
     ],
+    hidden: true,
   },
   standard_care: {
     id: 'standard_care',
@@ -115,6 +137,7 @@ export const PLANS: Record<PlanId, Plan> = {
       '우선 고객 지원',
     ],
     recommended: true,
+    hidden: true,
   },
 
   // ──────────────────────────────────────────────────────────────
@@ -158,6 +181,7 @@ export const PLANS: Record<PlanId, Plan> = {
       'SEO 분석',
       '네이버 검색 트렌드',
     ],
+    hidden: true,
   },
   growth_care: {
     id: 'growth_care',
@@ -178,6 +202,7 @@ export const PLANS: Record<PlanId, Plan> = {
       '네이버 검색 트렌드',
       '우선 고객 지원',
     ],
+    hidden: true,
   },
 
   // ──────────────────────────────────────────────────────────────
@@ -212,6 +237,7 @@ export const PLANS: Record<PlanId, Plan> = {
  * 결제 검증·사용량 가드·정기결제 cron 이 참조한다. basic 구독자 enforce 를 위해 포함한다.
  */
 export const PAID_PLAN_IDS: PlanId[] = [
+  'adcheck',
   'basic', // LEGACY: 신규 판매 중단, 기존 구독자 enforce 위해 유지
   'standard',
   'standard_care',
@@ -225,12 +251,7 @@ export const PAID_PLAN_IDS: PlanId[] = [
  * 공개 요금제(PricingSection / 랜딩)에 노출할 플랜 ID.
  * 레거시(basic·pro·pro12_pro)는 제외한다.
  */
-export const PUBLIC_PLAN_IDS: PlanId[] = [
-  'standard',
-  'standard_care',
-  'growth8_standard',
-  'growth_care',
-]
+export const PUBLIC_PLAN_IDS: PlanId[] = ['adcheck']
 
 // ─────────────────────────────────────────────────────────────
 // 프로모션 전면 종료 (2026-07-02 정책): 할인/무료체험 신규 부여 없음.
@@ -261,6 +282,7 @@ export function isCarePlanId(id: PlanId): boolean {
  * 여기에 없는 경로(동일 플랜·다운그레이드 포함)는 업그레이드가 아니다.
  */
 const ALLOWED_UPGRADES: Record<PlanId, PlanId[]> = {
+  adcheck: [],
   basic: ['standard', 'standard_care', 'growth8_standard', 'growth_care'],
   standard: ['standard_care', 'growth8_standard', 'growth_care'],
   // 스탠다드 케어 → 그로스(499k)는 가격이 올라도 발행 대행이 빠지는 사이드그레이드라 제외
@@ -333,4 +355,18 @@ export function isActivePlan(plan: string | null | undefined, expiresAt: string 
   if (!isPaidPlanId(plan)) return false
   if (!expiresAt) return false
   return new Date(expiresAt) > new Date()
+}
+
+/**
+ * 글·이미지 생성 기능이 포함된 유료 플랜인가.
+ * adcheck 는 유료지만 생성 기능이 없다. 생성 비용이 드는 자리는 isPaidPlanId 가 아니라 이것으로 막는다.
+ */
+export function isContentPlanId(value: string | null | undefined): value is PlanId {
+  return isPaidPlanId(value) && PLANS[value].category !== 'adcheck'
+}
+
+export const CONTENT_PLAN_IDS: PlanId[] = PAID_PLAN_IDS.filter((id) => isContentPlanId(id))
+
+export function isActiveContentPlan(plan: string | null | undefined, expiresAt: string | null): boolean {
+  return isContentPlanId(plan) && isActivePlan(plan, expiresAt)
 }

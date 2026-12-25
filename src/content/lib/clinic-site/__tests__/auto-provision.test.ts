@@ -236,7 +236,7 @@ test('cron: weekly/biweekly 는 기존 동작을 그대로 둔다(소급 필터 
 });
 
 test('★cron: 구독이 끝난 회원은 건너뛰되 기존 발행 글은 내리지 않는다', () => {
-  assert.match(cronRouteSource, /isActivePlan\(profile\.plan, profile\.plan_expires_at\)/);
+  assert.match(cronRouteSource, /isActiveContentPlan\(profile\.plan, profile\.plan_expires_at\)/);
   assert.match(cronRouteSource, /inactiveSkipped\+\+/);
   // cron 어디에도 발행 취소(published_to_site=false)나 슬러그 회수가 없다.
   assert.ok(!/published_to_site:\s*false/.test(cronRouteSource));

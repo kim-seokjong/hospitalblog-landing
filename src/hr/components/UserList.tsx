@@ -27,6 +27,7 @@ interface AdminUsersResponse {
 
 const PLAN_LABEL: Record<string, string> = {
   free: '무료',
+  adcheck: '문구 검수',
   basic: '베이직',
   standard: '스탠다드',
   standard_care: '스탠다드 케어',
@@ -38,6 +39,7 @@ const PLAN_LABEL: Record<string, string> = {
 
 const PLAN_BADGE: Record<string, string> = {
   free: 'bg-[#eef2f6] text-[#4a4f55]',
+  adcheck: 'bg-red-50 text-red-700 border border-red-200',
   basic: 'bg-blue-50 text-blue-600 border border-blue-200',
   standard: 'bg-purple-50 text-purple-600 border border-purple-200',
   standard_care: 'bg-teal-50 text-teal-700 border border-teal-200',

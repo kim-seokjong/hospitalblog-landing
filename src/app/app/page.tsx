@@ -410,6 +410,11 @@ export default function AppPage() {
 
         if (profile) {
           planOwnerRef.current = user.id;
+          if (profile.plan === 'adcheck' && !isClientAdmin(user.email)) {
+            // 검수 상품 회원의 화면은 따로 있다.
+            router.replace('/check');
+            return;
+          }
           setUserPlan({ plan: profile.plan, usage_count: profile.usage_count, hospital_type: profile.hospital_type, plan_expires_at: profile.plan_expires_at });
 
           // 미구독(free)·만료 회원: 생성 시도를 기다리지 않고 진입 즉시 구독 안내 배너 노출

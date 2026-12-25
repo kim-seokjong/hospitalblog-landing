@@ -1,6 +1,6 @@
 import { createAdminClient, createServerSupabaseClient } from '@/dev/lib/supabase/server'
 import { isAdmin } from '@/hr/lib/admin'
-import { PLANS, isPaidPlanId } from './plans'
+import { PLANS, isContentPlanId } from './plans'
 import {
   FREE_TRIAL_ACCESSORY_FEATURES,
   FREE_TRIAL_ACCESSORY_WINDOW_MS,
@@ -8,6 +8,13 @@ import {
   freeTrialAccessoryVerdict,
   freeTrialPreBodyVerdict,
 } from './free-trial-gate'
+
+const NO_WRITING_IN_ADCHECK = {
+  ok: false,
+  reason: 'plan_required',
+  message: '지금 이용 중인 요금제는 의료광고 문구 검수입니다. 글 작성 기능은 들어 있지 않습니다.',
+  status: 402,
+} as const
 
 export type UsageGuardFailReason =
   | 'unauthenticated'
@@ -89,8 +96,10 @@ export async function checkAndConsumeUsage(): Promise<UsageGuardResult> {
     // 관리자는 플랜·만료·한도 체크 모두 우회 (통계용 카운트만 증가)
     monthlyLimit = -1
   } else {
+    // 문구 검수 회원은 무료 체험으로도 넘기지 않는다. 남은 체험 횟수가 있어도 글 생성은 이 상품에 없다.
+    if (profile.plan === 'adcheck') return NO_WRITING_IN_ADCHECK
     // free/null/unknown → 가입 무료 2회 크레딧 경로 (2026-07-04 정책, 소진 시 결제 유도)
-    if (!isPaidPlanId(profile.plan)) {
+    if (!isContentPlanId(profile.plan)) {
       return consumeFreeCredit(admin, user.id, profile)
     }
 
@@ -327,7 +336,8 @@ export async function requirePlanOrFreeTrial(opts: { capTitles?: boolean } = {})
     return { ok: false, reason: 'no_profile', message: '프로필 정보를 불러올 수 없습니다.', status: 403 }
   }
   // 유료 플랜은 기존 판정(만료 포함) 그대로
-  if (isPaidPlanId(profile.plan)) return requirePaidPlan()
+  if (isContentPlanId(profile.plan)) return requirePaidPlan()
+  if (profile.plan === 'adcheck') return NO_WRITING_IN_ADCHECK
 
   const verdict = freeTrialPreBodyVerdict(profile as { free_credits?: number | null; free_credits_expires_at?: string | null })
   if (verdict !== 'ok') {
@@ -439,7 +449,8 @@ export async function requirePaidPlan(): Promise<PlanGateResult> {
     }
   }
 
-  if (!isPaidPlanId(profile.plan)) {
+  if (profile.plan === 'adcheck') return NO_WRITING_IN_ADCHECK
+  if (!isContentPlanId(profile.plan)) {
     // 무료 체험 계정: 최근에 실제로 쓴 무료 본문이 있을 때만 그 글의 부속 기능(이미지 등)을
     // 본문당 상한까지 허용 — 반쪽 체험은 전환이 안 되지만, 소진·회수 계정의 무제한 사용은 막는다(10/13).
     return freeTrialAccessoryGate(admin, user.id, (profile as { free_credits?: number | null }).free_credits)

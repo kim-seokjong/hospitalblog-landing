@@ -31,6 +31,7 @@ export const revalidate = 0;
 // (구 값 basic 19,900/standard 49,000/pro 119,000 은 초기 가격표의 잔재로 실제와 불일치했다)
 const PLAN_PRICES: Record<PlanType, number> = {
   free: 0,
+  adcheck: 49000,
   basic: 99000,
   standard: 199000,
   standard_care: 399000,
@@ -126,6 +127,7 @@ function buildDashboardData(
   const activeProfiles = profiles.filter(isActiveProfile);
   const planCountMap: Record<PlanType, number> = {
     free: 0,
+    adcheck: 0,
     basic: 0,
     standard: 0,
     standard_care: 0,
@@ -142,6 +144,7 @@ function buildDashboardData(
   }
   const planDist: PlanDistribution[] = (
     [
+      'adcheck',
       'basic',
       'standard',
       'standard_care',

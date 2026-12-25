@@ -1,9 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import AuthModal from '@/hr/components/AuthModal';
-import { createClient } from '@/dev/lib/supabase/client';
+import { useCallback, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { trackFunnel } from '@/dev/lib/funnel';
 import { DIAGNOSIS_PIXEL_EVENT, trackDiagnosisOnce } from '@/dev/lib/meta-pixel';
 import type { ServiceOffer } from '@/content/lib/clinic-diagnosis/conversion';
@@ -12,8 +10,7 @@ import type { ServiceOffer } from '@/content/lib/clinic-diagnosis/conversion';
  * 결과 맨 아래 전환 버튼.
  *
  * ★2026-10-08 부터 주 버튼 = 「맡기기」 견적(hospitalmarketing.kr/services · 상품은 진단 맨 위 경고로 고른다).
- *   셀프 가입(무료 2편)은 보조 링크로 남긴다 — 9월 셀프 가입 두 곳이 한 번도 쓰지 않았다.
- *   두 버튼 모두 제품 소개(/ 또는 /pricing)로 우회하지 않는다. 여기까지 읽은 사람은 이미 설득된 사람이다.
+ *   보조 링크는 2026-12-25 부터 첫 화면의 문구 검사 칸이다(글 생성 상품은 더 팔지 않는다).
  *
  * 문구(headline·offer)는 부모가 진단 결과에서 계산해 넘긴다(conversion.ts).
  * 이 컴포넌트는 문구를 만들지 않는다 — 계산 로직은 순수 모듈에서 테스트된다.
@@ -24,8 +21,6 @@ interface DiagnosisCtaProps {
   readonly headline: string;
   /** 맡기기 견적 — 상품·가격·링크(conversion.ts buildServiceOffer). */
   readonly offer: ServiceOffer;
-  /** 가입 폼에 미리 채울 병원명. */
-  readonly hospitalName: string;
   /**
    * 이 리포트의 공유 토큰 — **계측 중복 판정에만** 쓴다.
    * ⚠️광고 플랫폼으로 전송하지 않는다. 한 방문에서 병원을 바꿔 다시 진단했을 때
@@ -34,35 +29,7 @@ interface DiagnosisCtaProps {
   readonly shareToken?: string | null;
 }
 
-export default function DiagnosisCta({ headline, offer, hospitalName, shareToken }: DiagnosisCtaProps) {
-  const [showAuth, setShowAuth] = useState(false);
-  /** 이미 로그인한 사람에게는 「무료 2편」을 약속하지 않는다(소진·만료·재가입 회수 가능). */
-  // null = 아직 확인 전 · 확인 실패. 이때도 무료 약속은 보이지 않게 한다(Codex 2라운드).
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
-
-  useEffect(() => {
-    let alive = true;
-    supabase.auth
-      .getUser()
-      .then(({ data, error }) => {
-        if (!alive) return;
-        if (data.user) {
-          setSignedIn(true);
-          return;
-        }
-        // 세션이 없다는 정상 응답일 때만 비로그인으로 본다. 그 밖의 오류(네트워크 등)는
-        // 확인 실패(null)로 남겨 무료 약속을 띄우지 않는다.
-        if (!error || error.name === 'AuthSessionMissingError') setSignedIn(false);
-      })
-      .catch(() => {
-        /* 세션 확인 실패 = null 유지(무료 약속을 띄우지 않는다). 버튼 동작은 같다 */
-      });
-    return () => {
-      alive = false;
-    };
-  }, [supabase]);
+export default function DiagnosisCta({ headline, offer, shareToken }: DiagnosisCtaProps) {
   const rootRef = useRef<HTMLElement | null>(null);
   const viewSent = useRef(false);
 
@@ -115,49 +82,15 @@ export default function DiagnosisCta({ headline, offer, hospitalName, shareToken
     // ⚠️메타 픽셀 ctaClicked 는 옮기지 않는다 — 셀프 가입 클릭 이력이라 의미가 바뀌면 맞춤 전환이 섞인다(코덱스 10/8 2차).
   }, [offer.pick]);
 
-  /** 보조 링크 — 직접 써 보실 분은 기존처럼 가입·무료 2편으로. */
-  const handleClick = useCallback(async () => {
+  /** 보조 링크 — 올린 글의 문구를 직접 검사해 보실 분은 첫 화면 검사 칸으로. */
+  const handleClick = useCallback(() => {
     trackFunnel('diagnosis_cta_click');
-    // 리포트당 한 번만(모달을 닫았다 다시 누르는 경우). 표준 InitiateCheckout 은 결제 시작 전용이라 쓰지 않는다.
+    // 리포트당 한 번만. 표준 InitiateCheckout 은 결제 시작 전용이라 쓰지 않는다.
     trackDiagnosisOnce(DIAGNOSIS_PIXEL_EVENT.ctaClicked, shareToken ?? 'no-token');
-    // 이미 로그인한 사용자에게 가입 모달을 다시 띄우지 않는다.
-    try {
-      const { data } = await supabase.auth.getUser();
-      if (data.user) {
-        router.push('/app');
-        return;
-      }
-    } catch {
-      /* 세션 확인 실패는 무시 — 가입 모달로 진행한다 */
-    }
-    setShowAuth(true);
-  }, [router, supabase, shareToken]);
-
-  const handleSuccess = useCallback(
-    (completedMode: 'login' | 'signup', info?: { freeGranted: boolean | null }) => {
-      setShowAuth(false);
-      // 신규 가입은 무료 2편 안내가 붙은 화면으로 — 소개 페이지를 다시 읽히지 않는다.
-      // 무료 2편이 실제로 남았다고 확인된 경우에만 무료 안내를 띄운다(재가입 회수·확인 실패는 일반 /app).
-      router.push(completedMode === 'signup' && info?.freeGranted === true ? '/app?welcome=free' : '/app');
-    },
-    [router],
-  );
+  }, [shareToken]);
 
   return (
     <section ref={rootRef} className="mt-8 bg-white text-[#202020]">
-      {showAuth && (
-        // AuthModal 자체는 z-50 이라 이 페이지의 sticky 헤더(z-40) 위에 뜬다.
-        // 다만 프로젝트 규칙(모달 z-[110])을 화면 어디서나 지키도록 쌓임 맥락을 올려 둔다.
-        <div className="relative z-[110]">
-          <AuthModal
-            onClose={() => setShowAuth(false)}
-            onSuccess={handleSuccess}
-            initialMode="signup"
-            initialHospitalName={hospitalName}
-          />
-        </div>
-      )}
-
       {/*
         ★2026-10-05: 버튼 글자를 「누르면 무엇을 받는가」로 바꿨다.
           60일 실측 — 이 버튼까지 내려온 16명 중 클릭 1명(같은 화면의 메일 받기는 4명).
@@ -180,18 +113,13 @@ export default function DiagnosisCta({ headline, offer, hospitalName, shareToken
           {offer.name} 맡기고 견적 받기 →
         </a>
         <p className="text-[12px] text-[#5b6573] mt-2 leading-relaxed">{offer.price} · 신청만으로는 비용이 생기지 않습니다</p>
-        <button
-          type="button"
-          onClick={() => void handleClick()}
-          className="mt-2 min-h-[44px] px-3 text-[12.5px] font-bold text-[#3c4653] underline underline-offset-2 hover:text-[#202020]"
+        <Link
+          href="/#tool"
+          onClick={handleClick}
+          className="mt-2 min-h-[44px] px-3 inline-flex items-center text-[12.5px] font-bold text-[#3c4653] underline underline-offset-2 hover:text-[#202020]"
         >
-          {signedIn === false ? '직접 써 보시려면: 우리 병원 첫 글 2편 제공받기' : signedIn ? '닥터포스트에서 직접 이어서 쓰기' : '닥터포스트로 직접 써 보기'}
-        </button>
-        {signedIn === false && (
-          <p className="text-[11px] text-[#8a93a0] mt-1.5 leading-relaxed">
-            체험 혜택을 받은 적 없는 연락처·이메일로 처음 가입할 때 · 가입 후 7일 안에 2편 제공 · 결제 정보는 입력하지 않습니다
-          </p>
-        )}
+          올린 글에 의료광고로 문제 될 문장이 있는지 검사해 보기
+        </Link>
       </div>
     </section>
   );

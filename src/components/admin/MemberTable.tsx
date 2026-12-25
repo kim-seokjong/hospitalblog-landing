@@ -5,6 +5,7 @@ import type { MemberRow, PlanType } from '@/types/admin';
 
 type FilterKey =
   | 'all'
+  | 'adcheck'
   | 'basic'
   | 'standard'
   | 'standard_care'
@@ -20,6 +21,7 @@ interface MemberTableProps {
 
 const PLAN_LABEL: Record<PlanType, string> = {
   free: '무료',
+  adcheck: '문구 검수',
   basic: '베이직', // 레거시
   standard: '스탠다드',
   standard_care: '스탠다드 케어',
@@ -31,6 +33,7 @@ const PLAN_LABEL: Record<PlanType, string> = {
 
 const PLAN_BADGE: Record<PlanType, string> = {
   free: 'bg-[#eef2f6] text-[#4a4f55]',
+  adcheck: 'bg-red-50 text-red-700',
   basic: 'bg-blue-50 text-blue-600',
   standard: 'bg-violet-50 text-violet-600',
   standard_care: 'bg-teal-50 text-teal-700',
@@ -42,6 +45,7 @@ const PLAN_BADGE: Record<PlanType, string> = {
 
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'all', label: '전체' },
+  { key: 'adcheck', label: '문구 검수' },
   { key: 'basic', label: '베이직' },
   { key: 'standard', label: '스탠다드' },
   { key: 'standard_care', label: '스탠다드 케어' },

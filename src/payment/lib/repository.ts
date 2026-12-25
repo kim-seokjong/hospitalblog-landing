@@ -1,3 +1,4 @@
+import type { CheckoutLock } from './checkout'
 import { createClient } from '@supabase/supabase-js'
 import { provisionClinicSite } from '@/content/lib/clinic-site/provision'
 import type { ProvisionOutcome } from '@/content/lib/clinic-site/provision'
@@ -370,11 +371,26 @@ export async function expireUserPlan(userId: string): Promise<void> {
 }
 
 export async function cancelActiveBillingKeys(userId: string): Promise<void> {
-  await getAdmin()
+  const { error } = await getAdmin()
     .from('billing_keys')
     .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
     .eq('user_id', userId)
     .eq('status', 'ACTIVE')
+  if (error) throw new Error(`자동결제 해지 저장 실패: ${error.message}`)
+}
+
+/** 이 결제보다 나중에 낸, 환불되지 않은 결제가 있는가. 있으면 지금 구독은 그 결제의 것이다. */
+export async function hasNewerPaidPayment(payment: Pick<Payment, 'id' | 'user_id' | 'paid_at' | 'created_at'>): Promise<boolean> {
+  const { data, error } = await getAdmin()
+    .from('payments')
+    .select('id')
+    .eq('user_id', payment.user_id)
+    .eq('status', 'PAID')
+    .neq('id', payment.id)
+    .gt('paid_at', payment.paid_at ?? payment.created_at)
+    .limit(1)
+  if (error) throw new Error(`이후 결제 확인 실패: ${error.message}`)
+  return (data ?? []).length > 0
 }
 
 /** 블로그 자동 개설이 결제 응답을 붙잡을 수 있는 최대 시간. */
@@ -543,12 +559,8 @@ export async function createBillingKey(params: {
   nextBillingAt: string
   trialUntil?: string | null
 }): Promise<void> {
-  // 기존 활성 빌링키 비활성화
-  await getAdmin()
-    .from('billing_keys')
-    .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
-    .eq('user_id', params.userId)
-    .eq('status', 'ACTIVE')
+  // 기존 활성 빌링키 비활성화. 실패한 채 새 키를 넣으면 활성 키가 둘이 되어 매달 두 번 청구된다.
+  await cancelActiveBillingKeys(params.userId)
 
   const { error } = await getAdmin()
     .from('billing_keys')
@@ -607,9 +619,45 @@ export async function getActiveBillingKey(userId: string): Promise<BillingKey | 
   return data as BillingKey
 }
 
+/** 자동결제가 살아 있는지. 확인하지 못하면 「없다」로 넘기지 않고 던진다(두 번 결제되는 쪽이 더 나쁘다). */
+export async function hasActiveBillingKey(userId: string): Promise<boolean> {
+  const { data, error } = await getAdmin()
+    .from('billing_keys')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('status', 'ACTIVE')
+    .limit(1)
+  if (error) throw new Error(`구독 상태를 확인하지 못했습니다: ${error.message}`)
+  return (data ?? []).length > 0
+}
+
+/** 결제 승인 표시를 잡는다. replace 는 실패로 확인된 앞 결제번호. */
+export async function takeCheckoutLock(userId: string, paymentId: string, replace: string | null = null): Promise<CheckoutLock> {
+  const { data, error } = await getAdmin().rpc('billing_checkout_lock', { p_user: userId, p_payment: paymentId, p_replace: replace })
+  if (error) throw new Error(`결제 준비 상태를 확인하지 못했습니다: ${error.message}`)
+  const row = (data as CheckoutLock[] | null)?.[0]
+  // 잡으려는 순간 앞 결제가 표시를 풀면 빈 결과가 온다. 진행 중으로 본다.
+  return row ?? { acquired: false, holder: paymentId, stale: false }
+}
+
+/** 이 결제가 아직 마무리되지 않았는가(표시가 남아 있는가). */
+export async function holdsCheckoutLock(userId: string, paymentId: string): Promise<boolean> {
+  const { data, error } = await getAdmin().from('billing_checkout_locks').select('payment_id')
+    .eq('user_id', userId).eq('payment_id', paymentId).limit(1)
+  if (error) throw new Error(`결제 상태를 확인하지 못했습니다: ${error.message}`)
+  return (data ?? []).length > 0
+}
+
+/** 카드가 긁히지 않은 것이 확실하거나 구독 저장까지 끝났을 때만 푼다. 못 풀면 다음 시도가 포트원 결과를 보고 정리한다. */
+export async function releaseCheckoutLock(userId: string, paymentId: string): Promise<void> {
+  const { error } = await getAdmin().from('billing_checkout_locks').delete().eq('user_id', userId).eq('payment_id', paymentId)
+  if (error) console.error('[billing] 결제 승인 표시 해제 실패:', error.message)
+}
+
 export async function cancelBillingKeyById(billingKeyId: string): Promise<void> {
-  await getAdmin()
+  const { error } = await getAdmin()
     .from('billing_keys')
     .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
     .eq('id', billingKeyId)
+  if (error) throw new Error(`해지가 저장되지 않았습니다. 다시 시도해 주세요. (${error.message})`)
 }

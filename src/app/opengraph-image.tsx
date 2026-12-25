@@ -9,7 +9,7 @@ import { ImageResponse } from 'next/og'
 
 export const runtime = 'edge'
 
-export const alt = '닥터포스트 - 의료광고법 준수 병원 블로그 자동 작성'
+export const alt = '닥터포스트 - 병원 블로그 의료광고법 준수'
 
 export const size = {
   width: 1200,
@@ -42,7 +42,7 @@ export default async function Image() {
           flexDirection: 'column',
           justifyContent: 'center',
           padding: '0 96px',
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #2563eb 100%)',
+          background: '#1f2023',
           fontFamily: 'Noto Sans KR',
         }}
       >
@@ -60,10 +60,10 @@ export default async function Image() {
               width: 14,
               height: 14,
               borderRadius: 9999,
-              background: '#60a5fa',
+              background: '#d92314',
             }}
           />
-          <div style={{ fontSize: 32, fontWeight: 400, color: '#93c5fd' }}>
+          <div style={{ fontSize: 32, fontWeight: 400, color: '#c9ccd2' }}>
             hospitalblog.kr
           </div>
         </div>
@@ -87,7 +87,7 @@ export default async function Image() {
             width: 120,
             height: 8,
             borderRadius: 9999,
-            background: '#60a5fa',
+            background: '#d92314',
             marginBottom: 36,
           }}
         />
@@ -97,11 +97,11 @@ export default async function Image() {
           style={{
             fontSize: 44,
             fontWeight: 400,
-            color: '#dbeafe',
+            color: '#ffffff',
             lineHeight: 1.4,
           }}
         >
-          의료광고법 준수 · 병원 블로그 자동 작성
+          병원 블로그 · 의료광고법 준수
         </div>
       </div>
     ),
