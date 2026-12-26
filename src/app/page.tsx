@@ -20,13 +20,15 @@ import { PLANS } from '@/payment/lib/plans';
 
 const GUEST_TEXT_MAX = 2_000;
 
-/** 의료법 제56조 제2항 각 호와 흔한 예. */
+/** 보건복지부 2024년 3월 발표. 한 광고에 여러 개가 겹칠 수 있어 합이 366보다 크다. */
 const KINDS = [
-  ['치료 후기와 경험담', '실제 치료 후기, 환자 후기 모음', '2호'],
-  ['다른 병원과 견주는 말', '다른 병원보다, 타 병원 대비', '4호'],
-  ['부작용이 없다는 말', '부작용이 없는 시술, 완전히 안전한', '7호'],
-  ['부풀린 말, 결과를 약속하는 말', '국내 최고, 100% 성공, 완치', '8호'],
-  ['비급여 진료비 할인', '오늘만 50%, 선착순 무료', '13호'],
+  ['치료 후기와 경험담', '183개'],
+  ['비급여 진료비 할인', '135개'],
+  ['거짓이거나 부풀린 말', '126개'],
+] as const;
+const SOURCES = [
+  ['2024년 3월 11일 데일리팜', 'https://www.dailypharm.com/user/news/19044'],
+  ['2022년 4월 18일 뉴시스', 'https://mobile.newsis.com/view/NISX20220418_0001837193'],
 ] as const;
 
 /** 영업 링크(?clinic=병원명)를 읽는다. useSearchParams 는 Suspense 안에서만 쓸 수 있다. */
@@ -84,19 +86,30 @@ export default function LandingPage() {
         <main>
           <ClinicCheck initialName={clinicName} />
           <section className={s.b}>
+            <div className={`${s.w} ${s.two}`}>
+              <h2>의료법 검수해서<br />걸리는 부분 잡아드립니다</h2>
+              <div className={s.how}>
+                <p>병원 이름을 넣으시면 네이버 플레이스에서 병원을 찾습니다. 플레이스에 등록된 홈페이지와 블로그로 들어가 지금 올라가 있는 글을 읽습니다.</p>
+                <p>걸리는 문장과 이유, 의료법 몇 조인지까지 바로 보여 드립니다.</p>
+              </div>
+            </div>
+          </section>
+          <section className={s.b} style={{ paddingTop: 0 }}>
             <div className={s.w}>
-              <h2>연락은 글이 올라간 뒤에 옵니다</h2>
-              <p className={s.para}>블로그 글 한 줄, 플레이스 소개글 한 줄도 의료광고로 볼 수 있습니다. 의료법 제56조를 어기면 1년 이하의 징역이나 1천만 원 이하의 벌금에 처할 수 있고, 광고를 멈추거나 바로잡으라는 명령을 받을 수도 있습니다. 대행사가 쓴 글이어도 병원 이름으로 나간 글입니다.</p>
+              <h2>의료법에 걸리는 문장<br />다 알려드립니다</h2>
+              <p className={s.para}>인터넷 의료광고 409건을 봤더니 366건이 문제였습니다. 보건복지부가 2023년 12월부터 두 달 동안 인터넷 의료광고를 살펴본 결과입니다. 복지부는 관할 보건소를 통해 행정처분과 형사고발을 하겠다고 밝혔습니다.</p>
+              <p className={s.para}>2022년 단속에서는 걸린 286건 가운데 239건이 블로그였습니다. 직원이나 대행사가 쓴 글이어도 연락은 병원으로 옵니다.</p>
               <table>
-                <caption>특히 자주 나오는 말</caption>
-                <tbody>{KINDS.map(([kind, examples, item]) => <tr key={kind}><th scope="row">{kind}</th><td>{examples}</td><td className={s.law}>제56조 2항 {item}</td></tr>)}</tbody>
+                <caption>366건에서 많이 나온 문제</caption>
+                <tbody>{KINDS.map(([kind, item]) => <tr key={kind}><th scope="row">{kind}</th><td className={s.found}>{item}</td></tr>)}</tbody>
               </table>
+              <p className={s.source}>한 광고에 문제가 여러 개인 경우 각각 셌습니다. 출처 {SOURCES.map(([label, url], i) => <span key={url}>{i > 0 && ', '}<a href={url} target="_blank" rel="noopener noreferrer">{label}</a></span>)}</p>
             </div>
           </section>
           <section className={`${s.b} ${s.price}`} id="price">
             <div className={`${s.w} ${s.two}`}>
               <div>
-                <h2>원장님이 매번<br />읽지 않으셔도 됩니다</h2>
+                <h2>의료법 지적에서<br />이젠 걱정을 미루세요</h2>
                 <p>블로그와 홈페이지를 등록해 두시면 매일 아침 새 글이 있는지 봅니다. 고칠 문장이 있으면 바꿔 쓸 문장과 함께 메일로 알려 드리고, 고쳐졌는지 다시 읽어 봅니다. 올리기 전 글도 미리 넣어 보실 수 있습니다.</p>
               </div>
               <div>

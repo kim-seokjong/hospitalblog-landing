@@ -3,10 +3,11 @@ import type { ClinicChannelView, ClinicFindingView, ClinicReport } from '@/conte
 import { PLANS } from '@/payment/lib/plans';
 import s from './adcheck.module.css';
 
-const LABEL = { place: '네이버 플레이스', website: '홈페이지', naver_blog: '네이버 블로그' } as const;
+const LABEL = { place: '네이버 플레이스', website: '홈페이지', naver_blog: '네이버 블로그', instagram: '인스타그램' } as const;
 
 function readText(c: ClinicChannelView): string {
   if (c.state === 'missing') return '주소를 찾지 못했습니다.';
+  if (c.channel === 'instagram') return '계정은 찾았지만 글은 읽지 못했습니다. 인스타는 로그인해야 글이 보입니다. 올리신 글을 복사해 넣으시면 바로 검수합니다.';
   if (c.state === 'unread') {
     return c.channel === 'place' ? '올려 두신 소개글을 읽지 못했습니다.' : '주소는 찾았지만 글을 읽지 못했습니다. 글자가 그림으로 들어가 있으면 읽지 못합니다.';
   }
@@ -38,8 +39,12 @@ function Channel({ c }: { c: ClinicChannelView }) {
       <div>
         <h3>{LABEL[c.channel]}</h3>
         <p>{readText(c)}</p>
-        {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">읽은 곳 열기</a>}
+        {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{c.state === 'read' ? '읽은 곳 열기' : '주소 열기'}</a>}
+        {c.channel === 'instagram' && <a className={s.toPaste} href="#paste">글 붙여넣기</a>}
       </div>
+      {c.total === 0 && c.channel !== 'place' && c.readPages.length > 0 && (
+        <ul className={s.readlist}>{c.readPages.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a></li>)}</ul>
+      )}
       {c.findings.length > 0 && (
         <div>
           <ol>{c.findings.map((f) => <Line key={f.id} f={f} place={c.channel === 'place'} />)}</ol>

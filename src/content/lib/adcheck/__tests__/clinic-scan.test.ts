@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePlaceIntro, parsePlaceRoadAddress, type PlaceChannel } from '../../clinic-diagnosis/place.ts';
 import type { ClinicCandidate } from '../../clinic-diagnosis/types.ts';
-import { dropRepeats, pickAddresses, postsInMonth, samplePage, scanClinic, type ClinicScanDeps } from '../clinic-scan.ts';
+import { dropRepeats, ownBlogs, pickAddresses, postsInMonth, samplePage, scanClinic, type ClinicScanDeps } from '../clinic-scan.ts';
 import { buildReport, clip } from '../clinic-view.ts';
 import { freeUse } from '../clinic-lead.ts';
 import { inspectText } from '../inspect.ts';
@@ -17,7 +17,7 @@ function deps(over: Partial<ClinicScanDeps> = {}): ClinicScanDeps {
   return {
     findPlace: async () => ({ id: '1', roadAddress: '', intro: BAD, channels: [channel('homepage', 'https://gana.co.kr'), channel('blog', 'https://blog.naver.com/gana')] }),
     findLink: async () => null,
-    findBlogId: async () => null,
+    findBlogIds: async () => [],
     list: async ({ kind }) => ({ ok: true, posts: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ url: `https://x/${kind}/${n}`, title: `글 ${n}`, published_at: new Date(NOW - n * 5 * 86_400_000).toISOString() })) }),
     read: async () => ({ ok: true, text: '진료 시간을 안내해 드립니다. 부작용이 전혀 없는 시술입니다.', title: null, truncated: false }),
     now: () => NOW,
@@ -37,8 +37,8 @@ test('소개글은 병원 정보 바로 아래 것만 읽는다', () => {
   assert.equal(parsePlaceIntro('window.__APOLLO_STATE__ = {"a":'), null);
 });
 test('주소는 칸 이름이 아니라 실제 주소로 가른다', () => {
-  assert.deepEqual(pickAddresses([channel('homepage', 'https://blog.naver.com/gana'), channel('blog', 'https://www.gana.co.kr/')], null), { site: 'https://www.gana.co.kr', blogId: 'gana' });
-  assert.deepEqual(pickAddresses([channel('homepage', 'https://dead.co.kr', true), channel('instagram', 'https://instagram.com/gana')], 'https://live.co.kr'), { site: 'https://live.co.kr', blogId: null });
+  assert.deepEqual(pickAddresses([channel('homepage', 'https://blog.naver.com/gana'), channel('blog', 'https://www.gana.co.kr/')], null), { site: 'https://www.gana.co.kr', blogId: 'gana', instagram: null });
+  assert.deepEqual(pickAddresses([channel('homepage', 'https://dead.co.kr', true), channel('instagram', 'https://instagram.com/gana')], 'https://live.co.kr'), { site: 'https://live.co.kr', blogId: null, instagram: 'https://instagram.com/gana' });
 });
 test('세 곳을 읽고 되풀이되는 문장은 한 번만 센다', async () => {
   const scans = await scanClinic(clinic, deps());
@@ -55,7 +55,7 @@ test('한 곳이 실패해도 나머지는 나온다. 못 찾음과 못 읽음�
     read: async () => ({ ok: false, reason: 'no_text' }),
   }));
   assert.deepEqual(scans.map((s) => s.state), ['missing', 'unread', 'missing']);
-  const noIntro = await scanClinic(clinic, deps({ findPlace: async () => ({ id: '1', roadAddress: '', intro: '', channels: [] }), findBlogId: async () => 'gana' }));
+  const noIntro = await scanClinic(clinic, deps({ findPlace: async () => ({ id: '1', roadAddress: '', intro: '', channels: [] }), findBlogIds: async () => ['gana'] }));
   assert.deepEqual(noIntro.map((s) => s.state), ['unread', 'missing', 'read']);
 });
 test('고친 문장은 맛보기 하나만 나가고 본문은 나가지 않는다', async () => {
@@ -68,7 +68,7 @@ test('고친 문장은 맛보기 하나만 나가고 본문은 나가지 않는�
   assert.doesNotMatch(JSON.stringify(report), /진료 시간을 안내해/);
 });
 test('찾은 문장이 없으면 맛보기도 없다', async () => {
-  const clean = await scanClinic(clinic, deps({ findPlace: async () => null, findBlogId: async () => 'gana', read: async () => ({ ok: true, text: '진료 시간을 안내해 드립니다.', title: null, truncated: false }) }));
+  const clean = await scanClinic(clinic, deps({ findPlace: async () => null, findBlogIds: async () => ['gana'], read: async () => ({ ok: true, text: '진료 시간을 안내해 드립니다.', title: null, truncated: false }) }));
   assert.equal(samplePage(clean), null);
   assert.equal(buildReport({ name: 'a', address: 'b' }, clean, null).total, 0);
 });
@@ -105,4 +105,20 @@ test('조항은 짝이 분명한 이유에만 붙는다', () => {
   assert.equal(lawOfReason(reasonText('review')), '의료법 제56조 2항 2호');
   assert.equal(lawOfReason(reasonText('other')), null);
   assert.equal(lawOfReason('없는 말'), null);
+});
+test('블로그가 둘인 병원은 둘 다 읽고, 남의 블로그는 뺀다', async () => {
+  const guess = (blogId: string, over = {}) => ({ blogId, bloggerName: '', hits: 5, nameInBloggerName: true, titleMentions: 0, regionMentions: 2, confidence: 80, ...over });
+  assert.deepEqual(ownBlogs({ kind: 'uncertain', guesses: [guess('a'), guess('b'), guess('c')] }), ['a', 'b']);
+  assert.deepEqual(ownBlogs({ kind: 'uncertain', guesses: [guess('a', { regionMentions: 0 }), guess('b', { nameInBloggerName: false }), guess('c', { confidence: 60 })] }), []);
+  assert.deepEqual(ownBlogs({ kind: 'none' }), []);
+  const [, , blog] = await scanClinic(clinic, deps({ findPlace: async () => null, findBlogIds: async () => ['a', 'b'], list: async ({ address }) => ({ ok: true, posts: [{ url: `https://x/${address}/1`, title: '글', published_at: new Date(NOW).toISOString() }] }) }));
+  assert.equal(blog.pages.length, 2);
+  assert.equal(blog.monthlyPosts, 2);
+  assert.equal(blog.pages.flatMap((p) => p.findings).length, 1);
+});
+test('플레이스에 등록된 인스타는 찾았다고 알리되 읽었다고 하지 않는다', async () => {
+  const place = (url: string) => deps({ findPlace: async () => ({ id: '1', roadAddress: '', intro: BAD, channels: [channel('instagram', url)] }) });
+  const last = (await scanClinic(clinic, place('https://www.instagram.com/gana.clinic/'))).at(-1);
+  assert.deepEqual([last?.channel, last?.state, last?.pages.length], ['instagram', 'unread', 0]);
+  assert.equal((await scanClinic(clinic, place('https://evil.com/?instagram.com/gana'))).some((s) => s.channel === 'instagram'), false);
 });

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { extractBlogId, type BlogSearchItem } from '../clinic-diagnosis/blog-discovery.ts';
 import type { LocalPlace } from '../clinic-diagnosis/naver-local.ts';
 import { normalizeClinicName, splitAddress, splitRegionHint } from '../clinic-diagnosis/registry.ts';
 import type { ClinicCandidate, ClinicLookupOutcome } from '../clinic-diagnosis/types.ts';
@@ -89,6 +90,35 @@ export function linkAt(places: readonly LocalPlace[], clinic: ClinicCandidate): 
   const spot = roadKey(clinic.roadAddress || clinic.lotAddress);
   if (!name || !spot) return null;
   return places.find((p) => Boolean(p.link) && plain(p.name) === name && roadKey(p.roadAddress || p.address) === spot)?.link ?? null;
+}
+
+const NOT_OWN_BLOG = /체험단|리뷰|후기|추천|맛집|모음/;
+const OWN_BLOG_POSTS = 3;
+/** 여러 도시에 있는 구. 시·도 이름까지 나와야 같은 곳으로 본다. */
+const SHARED_GU = /^(?:[중동서남북]구|강서구)$/;
+
+/**
+ * 블로그 이름에 병원 이름이 통째로 들어 있는 블로그. 「고생 많으셨죠? 가나한의원에서 끝내세요」처럼
+ * 이름이 문장이고 글 제목에 병원 이름을 안 쓰는 곳은 이렇게만 찾아진다. 글에 지역이 나와야 한다.
+ */
+export function namedBlogs(items: readonly BlogSearchItem[], clinic: ClinicCandidate): readonly string[] {
+  const name = normalizeClinicName(clinic.name);
+  const last = regionToMatch(clinic).split(/\s+/).pop() ?? '';
+  const area = last.length > 2 ? last.replace(/[구군시]$/u, '') : last;
+  const city = SHARED_GU.test(last) ? regionToMatch({ region: '', province: clinic.province }) : '';
+  if (name.length < 3 || area.length < 2) return [];
+  // 「봄의원」이 「새봄의원」에 걸리지 않게 앞 글자가 한글이면 다른 이름으로 본다.
+  const whole = new RegExp(`(?<![가-힣])${[...name].map((ch) => ch.replace(/[.*+?^${}()|[\]\\/]/, '\\$&')).join('\\s*')}`, 'iu');
+  const found = new Map<string, { posts: number; here: number }>();
+  for (const item of items) {
+    const id = extractBlogId(item.bloggerLink) ?? extractBlogId(item.link);
+    if (!id || NOT_OWN_BLOG.test(item.bloggerName) || !whole.test(item.bloggerName)) continue;
+    const seen = found.get(id) ?? { posts: 0, here: 0 };
+    const text = `${item.title} ${item.description ?? ''}`;
+    const here = text.includes(area) && text.includes(city);
+    found.set(id, { posts: seen.posts + 1, here: seen.here + (here ? 1 : 0) });
+  }
+  return [...found].filter(([, v]) => v.posts >= OWN_BLOG_POSTS && v.here > 0).sort((a, b) => b[1].posts - a[1].posts).map(([id]) => id);
 }
 
 /** 구·군이 없는 세종 같은 곳은 시·도 이름으로 지역을 대조한다. 빈 값으로 두면 다른 지역 병원이 섞인다. */

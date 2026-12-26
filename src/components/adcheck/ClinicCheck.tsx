@@ -63,13 +63,13 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
     <>
       <div className={s.hero}>
         <div className={s.w}>
-          <h1>보건소에서 연락<br />몇 번 받으셨어요?</h1>
-          <p className={s.lead}>병원 이름만 넣어 주세요. 플레이스, 홈페이지, 블로그에 지금 올라가 있는 글을 찾아 읽고 의료법에 걸릴 수 있는 문장을 짚어 드립니다.</p>
+          <h1>의료법, 원장님은<br />잘 지키고 계신가요?</h1>
+          <p className={s.lead}>보건소에서 전화받고 일이 손에 안 잡히신가요?</p>
           <form className={s.ask} onSubmit={(e) => { e.preventDefault(); if (busy) return; if (name.trim().length > 1) void find(); else inputRef.current?.focus(); }}>
             <div className={s.askrow}>
               <label className={s.sr} htmlFor="adcheck-name">병원 이름</label>
-              <input ref={inputRef} id="adcheck-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="병원 이름" autoComplete="organization" />
-              <button type="submit" disabled={busy}>{step === 'finding' ? '찾는 중' : step === 'reading' ? '읽는 중' : '무료로 검수하기'}</button>
+              <input ref={inputRef} id="adcheck-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="병원 이름을 넣어 주세요" autoComplete="organization" />
+              <button type="submit" disabled={busy}>{step === 'finding' ? '찾는 중' : step === 'reading' ? '읽는 중' : '의료법 확인하기'}</button>
             </div>
             {askRegion && (
               <div className={s.askregion}>
@@ -94,7 +94,7 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
               ))}
             </ul>
           )}
-          {!found && !busy && !error && <p className={s.once}>한 병원에 한 번 무료입니다. 가입하지 않아도 됩니다.</p>}
+          {!found && !busy && !error && <p className={s.once}>병원 이름만 넣으시면 됩니다. 한 번은 무료이고 가입하지 않아도 됩니다.</p>}
         </div>
       </div>
       {report && <div ref={resultRef} tabIndex={-1} className={s.result}><ClinicReportView report={report} /></div>}

@@ -1,9 +1,10 @@
-import type { NaverSearchEnv } from '../clinic-diagnosis/blog-discovery';
+import { discoverClinicBlog, searchBlogPosts, type NaverSearchEnv } from '../clinic-diagnosis/blog-discovery';
 import { lookupClinicWithFallback, resolveClinicForDiagnosis } from '../clinic-diagnosis/lookup-service';
 import { searchLocalPlaces, type LocalPlace } from '../clinic-diagnosis/naver-local';
 import { splitRegionHint } from '../clinic-diagnosis/registry';
 import type { ClinicCandidate, ClinicLookupOutcome } from '../clinic-diagnosis/types';
-import { linkAt, localClinics, mergeClinics, NAVER_ID_PREFIX, type FoundClinics } from './find-clinic';
+import { MAX_BLOGS, ownBlogs } from './clinic-scan';
+import { linkAt, localClinics, mergeClinics, namedBlogs, NAVER_ID_PREFIX, regionToMatch, type FoundClinics } from './find-clinic';
 
 /** 이름만, 지역을 붙여서 두 번 찾는다. 둘 중 하나만 잡히는 병원이 있다. */
 async function searchNaver(rawName: string, rawRegion: string): Promise<readonly LocalPlace[]> {
@@ -21,6 +22,17 @@ export async function findClinics(name: string, region: string): Promise<FoundCl
 
 export async function findClinicLink(clinic: ClinicCandidate, region: string): Promise<string | null> {
   return linkAt(await searchNaver(clinic.name, region), clinic);
+}
+
+/** 병원 블로그 아이디. 확실한 것만, 두 개까지. */
+export async function findClinicBlogs(clinic: ClinicCandidate): Promise<readonly string[]> {
+  const region = regionToMatch(clinic);
+  if (!region) return [];
+  const [found, posts] = await Promise.all([
+    discoverClinicBlog({ name: clinic.name, specialty: clinic.specialty, region, province: clinic.province }),
+    searchBlogPosts(`${clinic.name} ${region}`, { env: process.env as NaverSearchEnv, fetchImpl: fetch }),
+  ]);
+  return [...new Set([...ownBlogs(found), ...namedBlogs(posts ?? [], clinic)])].slice(0, MAX_BLOGS);
 }
 
 /** 고른 병원을 서버에서 다시 확인한다. 화면이 보낸 주소는 믿지 않는다. */

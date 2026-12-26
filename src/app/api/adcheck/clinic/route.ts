@@ -7,10 +7,9 @@ import { samplePage, scanClinic, type ClinicScanDeps } from '@/content/lib/adche
 import { buildReport, type ClinicReport } from '@/content/lib/adcheck/clinic-view';
 import { fetchPostText, listPosts } from '@/content/lib/adcheck/fetch-post';
 import { isElsewhere, regionToMatch } from '@/content/lib/adcheck/find-clinic';
-import { confirmClinic, findClinicLink } from '@/content/lib/adcheck/find-clinic-server';
+import { confirmClinic, findClinicBlogs, findClinicLink } from '@/content/lib/adcheck/find-clinic-server';
 import { CLINIC_TURN, GUEST_LIMIT_TEXT, takeGuestTurn } from '@/content/lib/adcheck/guest';
 import { needsFix, type Finding } from '@/content/lib/adcheck/types';
-import { discoverClinicBlog } from '@/content/lib/clinic-diagnosis/blog-discovery';
 import { findClinicPlace } from '@/content/lib/clinic-diagnosis/place';
 import { shortProvinceOf } from '@/content/lib/clinic-diagnosis/run';
 import type { ClinicCandidate } from '@/content/lib/clinic-diagnosis/types';
@@ -43,13 +42,7 @@ const deps: ClinicScanDeps = {
     return place.roadAddress ? place : { ...place, intro: null, channels: [] };
   },
   findLink: (c) => findClinicLink(c, regionToMatch(c)),
-  findBlogId: async (c) => {
-    const region = regionToMatch(c);
-    if (!region) return null;
-    const found = await discoverClinicBlog({ name: c.name, specialty: c.specialty, region, province: c.province });
-    // 이름이 같은 다른 지역 병원 블로그가 있다. 확실하고, 글에 우리 지역이 나올 때만 쓴다.
-    return found.kind === 'confident' && (found.guess.regionMentions ?? 0) > 0 ? found.guess.blogId : null;
-  },
+  findBlogIds: findClinicBlogs,
   list: listPosts,
   read: fetchPostText,
   now: Date.now,

@@ -1,4 +1,5 @@
 import type { ClinicCandidate } from '../clinic-diagnosis/types.ts';
+import type { BlogResolution } from '../clinic-diagnosis/types.ts';
 import type { ClinicPlace, PlaceChannel } from '../clinic-diagnosis/place.ts';
 import { parseBlogAddress, parseSiteAddress, type SourceKind } from './address.ts';
 import type { ListResult, PostText } from './fetch-post.ts';
@@ -15,7 +16,7 @@ export const SHOWN_FINDINGS = 12;
 const READ_AT_ONCE = 3;
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
-export type ClinicChannel = 'place' | 'website' | 'naver_blog';
+export type ClinicChannel = 'place' | 'website' | 'naver_blog' | 'instagram';
 /** read=읽음, missing=주소를 못 찾음, unread=주소는 알지만 글을 못 읽음 */
 export type ChannelState = 'read' | 'missing' | 'unread';
 
@@ -39,8 +40,8 @@ export interface ClinicScanDeps {
   readonly findPlace: (clinic: ClinicCandidate) => Promise<ClinicPlace | null>;
   /** 네이버 지역검색에 걸린 대표 주소. */
   readonly findLink: (clinic: ClinicCandidate) => Promise<string | null>;
-  /** 병원 것이 확실한 블로그 아이디만. 비슷한 후보는 null 이어야 한다. */
-  readonly findBlogId: (clinic: ClinicCandidate) => Promise<string | null>;
+  /** 병원 것이 확실한 블로그 아이디만. 비슷한 후보는 넣지 않는다. */
+  readonly findBlogIds: (clinic: ClinicCandidate) => Promise<readonly string[]>;
   readonly list: (source: { kind: SourceKind; address: string }) => Promise<ListResult>;
   readonly read: (kind: SourceKind, url: string) => Promise<PostText>;
   readonly now: () => number;
@@ -56,9 +57,24 @@ async function orNull<T>(what: string, work: Promise<T | null>): Promise<T | nul
   }
 }
 
+export const MAX_BLOGS = 2;
+const SURE_BLOG_SCORE = 70;
+
+/**
+ * 검색으로 찾은 후보 중 병원 블로그가 확실한 것. 한 병원이 블로그를 둘 쓰는 일이 흔해서
+ * 점수가 비슷하다고 버리지 않는다. 대신 블로그 이름에 병원 이름이 있고 글에 지역이 나와야 한다.
+ */
+export function ownBlogs(found: BlogResolution): readonly string[] {
+  const guesses = 'guesses' in found ? found.guesses : 'guess' in found ? [found.guess] : [];
+  return guesses
+    .filter((g) => g.nameInBloggerName && (g.regionMentions ?? 0) > 0 && g.confidence >= SURE_BLOG_SCORE)
+    .slice(0, MAX_BLOGS).map((g) => g.blogId);
+}
+
 export interface ClinicAddresses {
   readonly site: string | null;
   readonly blogId: string | null;
+  readonly instagram: string | null;
 }
 
 /** 병원이 직접 등록한 주소를 먼저 쓰고, 등록 칸 이름과 실제 주소가 다르면 주소를 믿는다. */
@@ -74,6 +90,7 @@ export function pickAddresses(channels: readonly PlaceChannel[], link: string | 
   return {
     site: first((url) => parseSiteAddress(url)?.address ?? null),
     blogId: first((url) => (/^(?:https?:\/\/)?(?:m\.)?blog\.naver\.com\//i.test(url) ? parseBlogAddress(url)?.address ?? null : null)),
+    instagram: first((url) => (/^https?:\/\/(?:www\.)?instagram\.com\/[\w.]+\/?(?:\?|$)/i.test(url) ? url : null)),
   };
 }
 
@@ -119,6 +136,15 @@ async function scanSource(kind: SourceKind, address: string | null, limit: numbe
   return { channel: kind, state: 'read', url, pages, monthlyPosts: kind === 'naver_blog' ? postsInMonth(listed.posts, deps.now()) : null };
 }
 
+async function scanBlogs(ids: readonly string[], deps: ClinicScanDeps): Promise<ChannelScan> {
+  if (ids.length === 0) return nothing('naver_blog', 'missing', null);
+  const scans = await Promise.all(ids.map((id) => scanSource('naver_blog', id, CLINIC_BLOG_POSTS, deps)));
+  const read = scans.filter((s) => s.state === 'read');
+  if (read.length === 0) return scans[0];
+  const counts = read.map((s) => s.monthlyPosts).filter((n): n is number => n !== null);
+  return { ...read[0], pages: dropRepeats(read.flatMap((s) => s.pages)), monthlyPosts: counts.length > 0 ? counts.reduce((a, b) => a + b, 0) : null };
+}
+
 function scanPlace(place: ClinicPlace | null): ChannelScan {
   if (!place) return nothing('place', 'missing', null);
   const url = `https://m.place.naver.com/hospital/${place.id}/information`;
@@ -133,12 +159,14 @@ export async function scanClinic(clinic: ClinicCandidate, deps: ClinicScanDeps):
     orNull('대표 주소 찾기', deps.findLink(clinic)),
   ]);
   const found = pickAddresses(place?.channels ?? [], link);
-  const blogId = found.blogId ?? (await orNull('블로그 찾기', deps.findBlogId(clinic)));
+  const blogIds = found.blogId ? [found.blogId] : (await orNull('블로그 찾기', deps.findBlogIds(clinic))) ?? [];
   const [site, blog] = await Promise.all([
     scanSource('website', found.site, CLINIC_SITE_PAGES, deps),
-    scanSource('naver_blog', blogId, CLINIC_BLOG_POSTS, deps),
+    scanBlogs(blogIds, deps),
   ]);
-  return [scanPlace(place), site, blog];
+  // 인스타 글은 로그인해야 보인다. 등록돼 있다는 사실과 못 읽었다는 사실만 알린다.
+  const insta = found.instagram ? [nothing('instagram', 'unread', found.instagram)] : [];
+  return [scanPlace(place), site, blog, ...insta];
 }
 
 /** 고친 문장을 하나만 풀어 보여 줄 자리: 급한 문장이 있는 쪽부터. */

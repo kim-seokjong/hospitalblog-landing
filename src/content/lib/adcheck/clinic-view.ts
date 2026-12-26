@@ -25,6 +25,8 @@ export interface ClinicChannelView {
   readonly pages: number;
   readonly badPages: number;
   readonly total: number;
+  /** 실제로 읽은 쪽. 걸린 문장이 없을 때 무엇을 읽었는지 보여 준다. */
+  readonly readPages: readonly { readonly title: string; readonly url: string }[];
   readonly findings: readonly ClinicFindingView[];
 }
 
@@ -60,6 +62,7 @@ export function buildReport(
       pages: scan.pages.length,
       badPages: scan.pages.filter((p) => p.findings.some(needsFix)).length,
       total: all.length,
+      readPages: scan.pages.map(({ title, url }) => ({ title: title.slice(0, 80), url })),
       findings: ordered.slice(0, SHOWN_FINDINGS).map(({ page, finding }) => ({
         id: finding.id,
         sentence: clip(finding.sentence, finding.phrases[0]),
