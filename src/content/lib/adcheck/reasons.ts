@@ -29,6 +29,18 @@ const REASON_TEXT: Readonly<Record<ReasonKey, string>> = {
   other: '의료광고 심의에서 자주 지적되는 표현입니다. 확인이 필요합니다.',
 };
 
+/** 의료법 제56조 제2항에서 가까운 호. 짝이 분명한 유형만 적는다. */
+const LAW_ITEM: Readonly<Partial<Record<ReasonKey, number>>> = {
+  review: 2, compare: 4, safety: 7, guarantee: 8, superlative: 8, specialist: 9, free: 13, certified: 14, celebrity: 14,
+};
+
+/** 이유 문장에 붙일 조항. 짝이 없으면 null. */
+export function lawOfReason(text: string): string | null {
+  const key = (Object.keys(REASON_TEXT) as ReasonKey[]).find((k) => REASON_TEXT[k] === text);
+  const item = key ? LAW_ITEM[key] : undefined;
+  return item ? `의료법 제56조 2항 ${item}호` : null;
+}
+
 /** 앞에 있는 것이 먼저 걸린다. 좁은 것부터 넓은 것 순서. */
 const RULES: readonly (readonly [RegExp, ReasonKey])[] = [
   [/상품명/, 'product'],

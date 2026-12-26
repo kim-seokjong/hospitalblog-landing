@@ -17,7 +17,12 @@ export default function PricePanel() {
   const [showAuth, setShowAuth] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [needAgree, setNeedAgree] = useState(false);
+  const [clinic, setClinic] = useState('');
   const agreeRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setClinic(new URLSearchParams(window.location.search).get('clinic')?.trim().slice(0, 60) ?? '');
+  }, []);
 
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setSignedIn(data.user !== null));
@@ -61,7 +66,7 @@ export default function PricePanel() {
         </div>
       </section>
       {showAuth && (
-        <AuthModal initialMode="signup" onClose={() => setShowAuth(false)} onSuccess={() => { setShowAuth(false); setSignedIn(true); }} />
+        <AuthModal initialMode="signup" initialHospitalName={clinic} onClose={() => setShowAuth(false)} onSuccess={() => { setShowAuth(false); setSignedIn(true); }} />
       )}
     </>
   );

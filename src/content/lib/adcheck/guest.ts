@@ -12,13 +12,18 @@ const PER_DAY = 100;
 
 export type GuestTurn = 'ok' | 'ip' | 'total' | 'error';
 
-export async function takeGuestTurn(headers: Headers): Promise<GuestTurn> {
+/** 병원 이름 검수는 붙여넣기 체험과 횟수를 따로 센다. */
+export const CLINIC_TURN = { bucket: 'clinic', perVisitor: 10 } as const;
+
+export async function takeGuestTurn(
+  headers: Headers, { bucket, perVisitor }: { bucket: string; perVisitor: number } = { bucket: '', perVisitor: PER_VISITOR },
+): Promise<GuestTurn> {
   try {
     const day = kstDayKey();
     const salt = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
-    const who = createHmac('sha256', salt).update(`${day}:${extractClientIp(headers)}`).digest('hex').slice(0, 32);
+    const who = createHmac('sha256', salt).update(`${bucket}${day}:${extractClientIp(headers)}`).digest('hex').slice(0, 32);
     const { data, error } = await createAdminClient().rpc('adcheck_guest_take', {
-      p_day: day, p_who: who, p_who_limit: PER_VISITOR, p_total_limit: PER_DAY,
+      p_day: day, p_who: who, p_who_limit: perVisitor, p_total_limit: PER_DAY,
     });
     if (error) throw new Error(error.message);
     return data === 'ok' || data === 'ip' ? data : 'total';

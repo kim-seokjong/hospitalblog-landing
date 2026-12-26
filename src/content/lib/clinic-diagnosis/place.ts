@@ -902,3 +902,83 @@ export async function measurePlace(
     topN: PLACE_TOP_N,
   };
 }
+
+/* ── 소개글 (의료광고 문구 검수용) ──────────────────────────── */
+
+/** 문서 안에 박힌 `이름 = {...}` 객체 하나를 문자열·중괄호를 세어 잘라 낸다. */
+function sliceJsonObject(html: string, marker: string): string | null {
+  const at = html.indexOf(marker);
+  const start = at === -1 ? -1 : html.indexOf('{', at);
+  if (start === -1) return null;
+  let depth = 0;
+  let quoted = false;
+  for (let i = start; i < html.length; i += 1) {
+    const ch = html[i];
+    if (quoted) {
+      if (ch === '\\') i += 1;
+      else if (ch === '"') quoted = false;
+    } else if (ch === '"') quoted = true;
+    else if (ch === '{') depth += 1;
+    else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return html.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
+function placeState(html: string): Record<string, unknown> | null {
+  const raw = sliceJsonObject(html ?? '', 'window.__APOLLO_STATE__');
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 병원이 플레이스에 직접 적은 소개글.
+ * `null` = 화면 구조가 달라 못 읽음, `''` = 읽었지만 소개글이 없음. 둘을 합치지 않는다.
+ * 주차 안내·사진·남이 쓴 글에도 description 이 있어 병원 정보 바로 아래 것만 본다.
+ */
+export function parsePlaceIntro(html: string): string | null {
+  const state = placeState(html);
+  if (!state) return null;
+  const root = (state.ROOT_QUERY ?? {}) as Record<string, unknown>;
+  const key = Object.keys(root).find((k) => k.startsWith('placeDetail('));
+  const detail = key ? root[key] : null;
+  if (!detail || typeof detail !== 'object' || !('description' in detail)) return null;
+  const text = (detail as { description: unknown }).description;
+  if (text === null) return '';
+  return typeof text === 'string' ? text.trim() : null;
+}
+
+/** 상세 화면에 적힌 도로명 주소. 같은 구에 이름이 같은 병원이 있을 때 가르는 데 쓴다. 모르면 ''. */
+export function parsePlaceRoadAddress(html: string, id: string): string {
+  const base = placeState(html)?.[`PlaceDetailBase:${id}`] as { roadAddress?: unknown } | undefined;
+  return typeof base?.roadAddress === 'string' ? base.roadAddress : '';
+}
+
+export interface ClinicPlace {
+  readonly id: string;
+  readonly roadAddress: string;
+  readonly intro: string | null;
+  readonly channels: readonly PlaceChannel[];
+}
+
+/** 이름과 지역이 모두 맞는 플레이스 하나. 특정하지 못하면 null. */
+export async function findClinicPlace(
+  input: MeasurePlaceInput,
+  options: PlaceFetchOptions = {},
+): Promise<ClinicPlace | null> {
+  const { listing } = await resolvePlace(input, options);
+  if (!listing) return null;
+  const html = await getText(placeDetailUrl(listing.id).replace(/home$/, 'information'), options);
+  return {
+    id: listing.id,
+    roadAddress: html === null ? '' : parsePlaceRoadAddress(html, listing.id),
+    intro: html === null ? null : parsePlaceIntro(html),
+    channels: html === null ? [] : parsePlaceChannels(html).channels,
+  };
+}

@@ -494,7 +494,7 @@ export function buildSiteFindings(site: SiteAxis): readonly Finding[] {
       }`,
       why: '빠진 것이 있으면 검색결과에 병원 소개가 안 뜨고 주소만 나오거나, AI 답변에서 아예 후보에 못 듭니다.',
       action:
-        '원장님이 직접 하실 일은 없습니다. 홈페이지 관리 업체에 아래 목록을 그대로 보내 "빠진 것을 채워 달라"고 요청하시면 한 번에 끝납니다.',
+        '홈페이지는 있는데 검색과 AI에 전해지지 않는 부분입니다. 아래 빠진 것들은 광고진정성이 채워 드릴 수 있어요.',
       ourScope: false,
       details,
     });

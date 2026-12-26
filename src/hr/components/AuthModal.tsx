@@ -336,31 +336,26 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
     setLoading(false);
   };
 
-  const inputClass = 'w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm bg-white !text-gray-900 placeholder:!text-gray-400 caret-blue-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500';
+  const inputClass = 'w-full px-3 py-2.5 border border-gray-300 rounded text-sm bg-white !text-gray-900 placeholder:!text-gray-400  focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900';
   const labelClass = 'text-xs font-bold !text-gray-900';
   const requiredMark = <span className="text-red-500 ml-0.5">*</span>;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div
-        className="auth-modal-light bg-white text-gray-900 rounded-2xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden max-h-[92dvh] flex flex-col"
+        className="auth-modal-light bg-white text-gray-900 rounded-md shadow-xl w-full max-w-md mx-auto overflow-hidden max-h-[92dvh] flex flex-col"
         style={{ colorScheme: 'light' }}
       >
         {/* 헤더 */}
-        <div className="bg-blue-600 px-6 py-5 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center">
-              <span className="text-white text-lg">🏥</span>
-            </div>
-            <div>
-              <h2 className="text-white font-bold text-lg">닥터포스트</h2>
-              <p className="text-blue-100 text-xs">
-                {mode === 'login' ? '로그인하여 계속하세요' : '병원 관계자 전용 서비스입니다'}
-              </p>
-            </div>
+        <div className="px-6 pt-6 pb-4 flex items-start justify-between shrink-0">
+          <div>
+            <h2 className="text-[22px] font-extrabold tracking-tight">{mode === 'login' ? '로그인' : '우리 병원 등록하기'}</h2>
+            <p className="text-sm text-gray-600 mt-1">
+              {mode === 'login' ? '가입하신 이메일로 들어오세요.' : '병원 확인에 필요한 것만 여쭙습니다.'}
+            </p>
           </div>
           {closable && (
-            <button onClick={onClose} className="text-white/70 hover:text-white text-2xl">×</button>
+            <button type="button" onClick={onClose} aria-label="닫기" className="text-gray-500 hover:text-gray-900 text-2xl leading-none p-1">×</button>
           )}
         </div>
 
@@ -371,7 +366,7 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
               key={m}
               onClick={() => { setMode(m); resetFields(); }}
               className={`flex-1 py-3 text-sm font-semibold transition-colors ${
-                mode === m ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-400 hover:text-gray-600'
+                mode === m ? 'text-gray-900 border-b-2 border-gray-900' : 'text-gray-500 hover:text-gray-900'
               }`}
             >
               {m === 'login' ? '로그인' : '회원가입'}
@@ -402,7 +397,7 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
                     type="checkbox"
                     checked={saveCredentials}
                     onChange={(e) => setSaveCredentials(e.target.checked)}
-                    className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="w-4 h-4 rounded border-gray-300 accent-[#1d1f23]"
                   />
                   <span className="text-xs text-gray-600">이메일 저장</span>
                 </label>
@@ -410,8 +405,8 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
             ) : (
               <>
                 {/* 안내 문구 */}
-                <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-2.5 text-xs text-blue-700">
-                  병원 관계자 확인을 위한 정보를 입력해주세요. <span className="text-red-500">*</span> 표시는 필수 항목입니다.
+                <div className="text-sm text-gray-600">
+                  <span className="text-red-500">*</span> 표시는 필수 항목입니다.
                 </div>
 
                 {/* 성함 */}
@@ -450,27 +445,27 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
                     type="button"
                     onClick={handleLookup}
                     disabled={lookupLoading}
-                    className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 disabled:text-gray-400"
+                    className="text-[13px] font-semibold text-gray-900 underline underline-offset-2 disabled:text-gray-400"
                   >
-                    {lookupLoading ? '검색 중...' : '🔎 네이버에서 병원 정보 자동 채우기'}
+                    {lookupLoading ? '검색 중...' : '네이버에서 병원 정보 자동 채우기'}
                   </button>
-                  <p className="text-[10px] text-gray-400">병원명&apos;유형&apos;주소가 자동 입력됩니다. 전화번호는 직접 입력해주세요.</p>
+                  <p className="text-xs text-gray-500">병원명, 유형, 주소가 자동 입력됩니다. 전화번호는 직접 입력해주세요.</p>
 
                   {lookupMsg && (
-                    <p className="text-[11px] text-gray-500">{lookupMsg}</p>
+                    <p className="text-[13px] text-gray-500">{lookupMsg}</p>
                   )}
 
                   {lookupResults && lookupResults.length > 0 && (
-                    <ul className="border border-gray-200 rounded-lg divide-y divide-gray-100 overflow-hidden">
+                    <ul className="border border-gray-200 rounded divide-y divide-gray-100 overflow-hidden">
                       {lookupResults.slice(0, 5).map((c, i) => (
                         <li key={`${c.name}-${i}`}>
                           <button
                             type="button"
                             onClick={() => applyCandidate(c)}
-                            className="w-full text-left px-3 py-2 hover:bg-blue-50 transition-colors"
+                            className="w-full text-left px-3 py-2 hover:bg-gray-100 transition-colors"
                           >
                             <span className="block text-xs font-semibold text-gray-900 truncate">{c.name}</span>
-                            <span className="block text-[10px] text-gray-500 truncate">
+                            <span className="block text-xs text-gray-500 truncate">
                               {[c.category, c.roadAddress || c.address].filter(Boolean).join(' · ')}
                             </span>
                           </button>
@@ -487,7 +482,7 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
                     <option value="">선택</option>
                     {HOSPITAL_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
-                  <p className="text-[10px] text-gray-400">글 작성 시 이 유형으로 고정됩니다.</p>
+                  <p className="text-xs text-gray-500">글 작성 시 이 유형으로 고정됩니다.</p>
                 </div>
 
                 {/* 병원 주소 */}
@@ -538,15 +533,15 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
                   type="checkbox"
                   checked={agreeTerms}
                   onChange={(e) => setAgreeTerms(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 shrink-0"
+                  className="w-4 h-4 mt-0.5 rounded border-gray-300 accent-[#1d1f23] shrink-0"
                 />
                 <span className="text-xs text-gray-600">
                   (필수){' '}
                   <a href="/terms" target="_blank" rel="noopener noreferrer"
-                    className="text-blue-600 underline hover:text-blue-700">이용약관</a>
+                    className="text-gray-900 underline">이용약관</a>
                   {' '}및{' '}
                   <a href="/refund" target="_blank" rel="noopener noreferrer"
-                    className="text-blue-600 underline hover:text-blue-700">환불정책</a>
+                    className="text-gray-900 underline">환불정책</a>
                   에 동의합니다.
                 </span>
               </label>
@@ -555,27 +550,27 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
                   type="checkbox"
                   checked={agreePrivacy}
                   onChange={(e) => setAgreePrivacy(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 shrink-0"
+                  className="w-4 h-4 mt-0.5 rounded border-gray-300 accent-[#1d1f23] shrink-0"
                 />
                 <span className="text-xs text-gray-600">
                   (필수){' '}
                   <a href="/privacy" target="_blank" rel="noopener noreferrer"
-                    className="text-blue-600 underline hover:text-blue-700">개인정보처리방침</a>
+                    className="text-gray-900 underline">개인정보처리방침</a>
                   에 동의합니다.
                 </span>
               </label>
             </div>
           )}
 
-          {error && <p className="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
-          {message && <p className="text-xs text-green-600 bg-green-50 px-3 py-2 rounded-lg">{message}</p>}
+          {error && <p className="text-xs text-red-600 bg-red-50 px-3 py-2 rounded">{error}</p>}
+          {message && <p className="text-xs text-green-600 bg-green-50 px-3 py-2 rounded">{message}</p>}
 
           <button
             onClick={mode === 'login' ? handleLogin : handleSignup}
             disabled={loading}
-            className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-bold rounded-xl text-sm transition-colors"
+            className="w-full py-3 bg-[#1d1f23] hover:bg-black disabled:bg-gray-300 text-white font-bold rounded text-base transition-colors"
           >
-            {loading ? '처리 중...' : mode === 'login' ? '로그인' : '가입 신청하기'}
+            {loading ? '처리 중...' : mode === 'login' ? '로그인' : '가입하기'}
           </button>
         </div>
       </div>
