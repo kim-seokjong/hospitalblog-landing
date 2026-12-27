@@ -4,6 +4,7 @@ import Script from 'next/script'
 import { Notice, SiteFooter, SiteHeader } from '@/components/adcheck/Chrome'
 import PricePanel from '@/components/adcheck/PricePanel'
 import s from '@/components/adcheck/adcheck.module.css'
+import { fontVars } from '@/components/adcheck/fonts'
 import PricingTracker from '@/dev/components/PricingTracker'
 import JsonLd from '@/dev/lib/seo/JsonLd'
 import { buildFaqPageJsonLd, buildPricingJsonLd } from '@/dev/lib/seo/schemas'
@@ -22,12 +23,12 @@ export default function PricingPage() {
       <JsonLd data={buildFaqPageJsonLd(PRICING_FAQS)} />
       <PricingTracker />
       <Script src="https://cdn.portone.io/v2/browser-sdk.js" strategy="lazyOnload" />
-      <div className={s.page}>
+      <div className={`${s.page} ${fontVars}`}>
         <SiteHeader><Link href="/#tool">내 글 검사하기</Link><Link href="/check">우리 병원 글 보기</Link></SiteHeader>
         <main>
           <PricePanel />
           <section className={s.b} style={{ paddingBottom: 30 }}>
-            <div className={s.w}>
+            <div className={`${s.w} ${s.qa}`}>
               <h2>결제와 해지</h2>
               <dl className={s.faq}>{PRICING_FAQS.map((f) => <div key={f.question}><dt>{f.question}</dt><dd>{f.answer}</dd></div>)}</dl>
             </div>

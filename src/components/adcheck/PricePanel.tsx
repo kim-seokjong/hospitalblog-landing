@@ -38,7 +38,7 @@ export default function PricePanel() {
 
   return (
     <>
-      <section className={`${s.b} ${s.price}`}>
+      <section className={`${s.b} ${s.price} ${s.pricePage}`}>
         <div className={`${s.w} ${s.two}`}>
           <div>
             <h1>요금은 하나입니다</h1>
@@ -56,7 +56,7 @@ export default function PricePanel() {
             <p id="agree-error" className={s.err} role="alert" style={{ marginTop: 10 }}>{needAgree ? '결제하시려면 먼저 동의해 주세요.' : ''}</p>
             <div style={{ maxWidth: 360, marginTop: 16 }}>
               {signedIn ? (
-                <BillingButton plan="adcheck" label="카드 등록하고 시작하기" requestAgreement={requestAgreement} className="bg-[#d92314] text-white text-lg !py-4 !rounded-md" />
+                <BillingButton plan="adcheck" label="카드 등록하고 시작하기" requestAgreement={requestAgreement} className="bg-[#24366f] text-white text-lg !py-4 !rounded-[3px]" />
               ) : (
                 <button type="button" className={s.btn} style={{ marginTop: 0 }} onClick={() => setShowAuth(true)}>우리 병원 등록하기</button>
               )}

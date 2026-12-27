@@ -12,6 +12,7 @@ import { Notice, SiteFooter, SiteHeader } from './Chrome';
 import FindingCard from './FindingCard';
 import PasteCheck from './PasteCheck';
 import s from './adcheck.module.css';
+import { bodyFont, fontVars } from './fonts';
 
 type Kind = 'naver_blog' | 'website';
 
@@ -213,12 +214,12 @@ export default function MemberCheck() {
   return (
     <>
       {gate === 'login' && (
-        <AuthModal
+        <div className={bodyFont}><AuthModal
           initialMode="login" onClose={() => router.push('/')}
           onSuccess={(mode) => { if (mode === 'signup') router.push('/pricing'); else void refresh(); }}
-        />
+        /></div>
       )}
-      <div className={s.page}>
+      <div className={`${s.page} ${fontVars}`}>
         <SiteHeader>
           {data?.writer && <Link className={s.keep} href="/app">글 작성</Link>}
           <Link className={s.keep} href="/app/subscription">구독 관리</Link>

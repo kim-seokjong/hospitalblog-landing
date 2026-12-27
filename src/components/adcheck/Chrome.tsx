@@ -6,7 +6,7 @@ export function SiteHeader({ children }: { children: ReactNode }) {
   return (
     <header className={s.head}>
       <div className={s.w}>
-        <Link href="/" className={s.logo} aria-label="닥터포스트 첫 화면">닥터포스트<i>.</i></Link>
+        <Link href="/" className={s.logo} aria-label="닥터포스트 첫 화면">닥터포스트</Link>
         <nav className={s.nav} aria-label="주 메뉴">{children}</nav>
       </div>
     </header>

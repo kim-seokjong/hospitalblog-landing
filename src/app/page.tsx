@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -10,6 +11,7 @@ import { Notice, SiteFooter, SiteHeader } from '@/components/adcheck/Chrome';
 import ClinicCheck from '@/components/adcheck/ClinicCheck';
 import PasteCheck from '@/components/adcheck/PasteCheck';
 import s from '@/components/adcheck/adcheck.module.css';
+import { bodyFont, fontVars } from '@/components/adcheck/fonts';
 import { trackFunnel } from '@/dev/lib/funnel';
 import JsonLd from '@/dev/lib/seo/JsonLd';
 import { HOME_FAQS } from '@/dev/lib/seo/homeFaq';
@@ -66,17 +68,19 @@ export default function LandingPage() {
         <ClinicParamReader onClinic={setClinicName} />
       </Suspense>
       {authMode && (
-        <AuthModal
-          initialMode={authMode}
-          initialHospitalName={clinicName}
-          onClose={() => setAuthMode(null)}
-          onSuccess={(completed) => {
-            setAuthMode(null);
-            router.push(completed === 'signup' ? '/pricing' : '/check');
-          }}
-        />
+        <div className={bodyFont}>
+          <AuthModal
+            initialMode={authMode}
+            initialHospitalName={clinicName}
+            onClose={() => setAuthMode(null)}
+            onSuccess={(completed) => {
+              setAuthMode(null);
+              router.push(completed === 'signup' ? '/pricing' : '/check');
+            }}
+          />
+        </div>
       )}
-      <div className={s.page}>
+      <div className={`${s.page} ${s.home} ${fontVars}`}>
         <SiteHeader>
           <a href="#price">요금</a>
           {user
@@ -94,8 +98,9 @@ export default function LandingPage() {
               </div>
             </div>
           </section>
-          <section className={s.b} style={{ paddingTop: 0 }}>
-            <div className={s.w}>
+          <section className={s.staff}>
+            <Image src="/adcheck-staff.jpg" alt="" width={1024} height={1536} sizes="(max-width: 820px) 100vw, 42vw" />
+            <div>
               <h2>의료법에 걸리는 문장<br />다 알려드립니다</h2>
               <p className={s.para}>인터넷 의료광고 409건을 봤더니 366건이 문제였습니다. 보건복지부가 2023년 12월부터 두 달 동안 인터넷 의료광고를 살펴본 결과입니다. 복지부는 관할 보건소를 통해 행정처분과 형사고발을 하겠다고 밝혔습니다.</p>
               <p className={s.para}>2022년 단속에서는 걸린 286건 가운데 239건이 블로그였습니다. 직원이나 대행사가 쓴 글이어도 연락은 병원으로 옵니다.</p>
@@ -106,6 +111,7 @@ export default function LandingPage() {
               <p className={s.source}>한 광고에 문제가 여러 개인 경우 각각 셌습니다. 출처 {SOURCES.map(([label, url], i) => <span key={url}>{i > 0 && ', '}<a href={url} target="_blank" rel="noopener noreferrer">{label}</a></span>)}</p>
             </div>
           </section>
+          <Image className={s.morning} src="/adcheck-morning.jpg" alt="" width={1536} height={1024} sizes="100vw" />
           <section className={`${s.b} ${s.price}`} id="price">
             <div className={`${s.w} ${s.two}`}>
               <div>
@@ -129,7 +135,7 @@ export default function LandingPage() {
             </div>
           </section>
           <section className={s.b} style={{ paddingTop: 0, paddingBottom: 30 }}>
-            <div className={s.w}>
+            <div className={`${s.w} ${s.qa}`}>
               <h2>자주 묻는 질문</h2>
               <dl className={s.faq}>{HOME_FAQS.map((f) => <div key={f.question}><dt>{f.question}</dt><dd>{f.answer}</dd></div>)}</dl>
             </div>
