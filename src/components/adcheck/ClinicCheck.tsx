@@ -74,7 +74,7 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
             <div className={s.askrow}>
               <label className={s.sr} htmlFor="adcheck-name">병원 이름</label>
               <input ref={inputRef} id="adcheck-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="병원 이름을 넣어 주세요" autoComplete="organization" />
-              <button type="submit" disabled={busy}>{step === 'finding' ? '찾는 중' : step === 'reading' ? '읽는 중' : '의료법 확인하기'}</button>
+              <button type="submit" disabled={busy}>{step === 'finding' ? '찾는 중' : step === 'reading' ? '읽는 중' : '의료법 검수하기'}</button>
             </div>
             {askRegion && (
               <div className={s.askregion}>

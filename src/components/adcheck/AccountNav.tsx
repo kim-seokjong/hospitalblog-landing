@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createClient } from '@/dev/lib/supabase/client';
+import LogoutButton from '@/components/member/LogoutButton';
 import AuthModal from '@/hr/components/AuthModal';
 import s from './adcheck.module.css';
 import { bodyFont } from './fonts';
 
-/** 위쪽 메뉴의 로그인·회원가입. 로그인했으면 회원 화면으로 가는 링크 하나로 바뀐다. */
+/** 위쪽 메뉴의 로그인·회원가입. 로그인했으면 회원 화면 링크와 로그아웃으로 바뀐다. */
 export default function AccountNav({ clinicName = '' }: { clinicName?: string }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -22,10 +23,10 @@ export default function AccountNav({ clinicName = '' }: { clinicName?: string })
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  if (signedIn && !mode) return <Link className="keep" href="/check">우리 병원 글 보기</Link>;
+  if (signedIn && !mode) return <><Link className="keep" href="/check">우리 병원 글 보기</Link><LogoutButton /></>;
   return (
     <>
-      <button type="button" className={s.link} onClick={() => setMode('login')}>로그인</button>
+      <button type="button" className={s.loginBtn} onClick={() => setMode('login')}>로그인</button>
       <button type="button" className={s.btn} onClick={() => setMode('signup')}>회원가입</button>
       {/* 머리글의 쌓임 순서에 갇히지 않게 화면 맨 바깥에 띄운다. */}
       {mode && createPortal(
