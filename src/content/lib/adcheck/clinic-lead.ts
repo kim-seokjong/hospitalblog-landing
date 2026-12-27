@@ -23,18 +23,40 @@ export function readVisitor(req: NextRequest): Visitor {
   };
 }
 
+export type FreeUse = 'first' | 'again' | 'spent_visitor' | 'spent_clinic';
+
+/** 처음 본 뒤 이 시간 안에는 같은 결과를 다시 볼 수 있다. */
+export const FREE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /**
- * first=처음, again=같은 병원을 다시 봄(기록을 또 남기지 않는다), spent=이미 다른 병원에 씀.
- * 통신사 공용 주소를 쓰는 다른 원장까지 막지 않으려고 IP 로는 세지 않는다.
+ * first=처음, again=방금 본 병원을 다시 봄(기록을 또 남기지 않는다),
+ * spent_visitor=이미 다른 병원에 씀, spent_clinic=이 병원은 하루 전에 이미 무료로 봤음.
+ * 병원으로도 세어야 같은 병원이 날마다, 또는 다른 브라우저로 계속 공짜로 보는 일이 없다.
  */
-export async function freeUse(db: SupabaseClient, visitor: Visitor, mngNo: string): Promise<'first' | 'again' | 'spent'> {
-  if (!visitor.anonId) return 'first';
-  const { data, error } = await db.from('clinic_diagnosis_leads').select('mng_no')
-    .eq('anon_id', visitor.anonId).eq('source', CLINIC_LEAD_SOURCE).limit(50);
-  if (error) throw new Error(`무료 검수 기록 조회 실패: ${error.message}`);
-  const used = (data ?? []).map((row) => row.mng_no as string);
-  if (used.includes(mngNo)) return 'again';
-  return used.length > 0 && !visitor.isInternal ? 'spent' : 'first';
+export function decideFreeUse(
+  { mine, clinicFirstAt, mngNo, isInternal, now }:
+  { mine: readonly string[]; clinicFirstAt: string | null; mngNo: string; isInternal: boolean; now: number },
+): FreeUse {
+  if (isInternal) return mine.includes(mngNo) ? 'again' : 'first';
+  if (clinicFirstAt !== null && now - Date.parse(clinicFirstAt) > FREE_WINDOW_MS) return 'spent_clinic';
+  if (mine.includes(mngNo)) return 'again';
+  return mine.length > 0 ? 'spent_visitor' : 'first';
+}
+
+export async function freeUse(db: SupabaseClient, visitor: Visitor, mngNo: string): Promise<FreeUse> {
+  const leads = () => db.from('clinic_diagnosis_leads').select('mng_no, created_at').eq('source', CLINIC_LEAD_SOURCE);
+  const [mine, clinic] = await Promise.all([
+    visitor.anonId ? leads().eq('anon_id', visitor.anonId).limit(50) : null,
+    // 우리가 영업하려고 열어 본 것과 로봇은 병원이 쓴 것으로 치지 않는다.
+    leads().eq('mng_no', mngNo).eq('is_internal', false).eq('is_bot', false).order('created_at', { ascending: true }).limit(1),
+  ]);
+  const failed = mine?.error ?? clinic.error;
+  if (failed) throw new Error(`무료 검수 기록 조회 실패: ${failed.message}`);
+  return decideFreeUse({
+    mine: (mine?.data ?? []).map((row) => row.mng_no as string),
+    clinicFirstAt: (clinic.data?.[0]?.created_at as string | undefined) ?? null,
+    mngNo, isInternal: visitor.isInternal, now: Date.now(),
+  });
 }
 
 export async function saveClinicLead(

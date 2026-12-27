@@ -82,18 +82,31 @@ test('날짜를 모르면 글 수를 지어내지 않는다', () => {
   assert.equal(postsInMonth([{ url: 'u', title: null, published_at: null }], NOW), null);
   assert.equal(dropRepeats([{ url: 'u', title: 't', text: BAD, findings: inspectText(BAD).findings }]).length, 1);
 });
-test('무료 검수는 다른 병원으로 두 번째일 때만 막는다', async () => {
-  const db = (rows: { mng_no: string }[] | null, error: { message: string } | null = null) => {
-    const chain = { select: () => chain, eq: () => chain, limit: async () => ({ data: rows, error }) };
-    return { from: () => chain } as unknown as Parameters<typeof freeUse>[0];
-  };
-  const visitor = { anonId: 'a'.repeat(32), isBot: false, isInternal: false };
+test('무료 검수는 방문자로도 병원으로도 한 번만 센다', async () => {
+  type Row = Record<string, string | boolean>;
+  const row = (over: Row): Row => ({ source: 'adcheck-name', anon_id: 'other', is_internal: false, is_bot: false, created_at: new Date().toISOString(), ...over });
+  /** 실제처럼 eq 조건으로 걸러 준다. */
+  const db = (rows: Row[], error: { message: string } | null = null) => ({
+    from: () => {
+      let left = rows;
+      const chain = {
+        select: () => chain, order: () => chain,
+        eq: (key: string, value: unknown) => { left = left.filter((r) => r[key] === value); return chain; },
+        limit: async (n: number) => ({ data: error ? null : left.slice(0, n), error }),
+      };
+      return chain;
+    },
+  }) as unknown as Parameters<typeof freeUse>[0];
+  const me = 'a'.repeat(32);
+  const old = '2026-01-01T00:00:00Z';
+  const visitor = { anonId: me, isBot: false, isInternal: false };
   assert.equal(await freeUse(db([]), visitor, 'm1'), 'first');
-  assert.equal(await freeUse(db([{ mng_no: 'm1' }]), visitor, 'm1'), 'again');
-  assert.equal(await freeUse(db([{ mng_no: 'm2' }]), visitor, 'm1'), 'spent');
-  assert.equal(await freeUse(db([{ mng_no: 'm2' }]), { ...visitor, isInternal: true }, 'm1'), 'first');
-  assert.equal(await freeUse(db([{ mng_no: 'm2' }]), { ...visitor, anonId: null }, 'm1'), 'first');
-  await assert.rejects(freeUse(db(null, { message: 'x' }), visitor, 'm1'));
+  assert.equal(await freeUse(db([row({ mng_no: 'm1', anon_id: me })]), visitor, 'm1'), 'again');
+  assert.equal(await freeUse(db([row({ mng_no: 'm2', anon_id: me })]), visitor, 'm1'), 'spent_visitor');
+  assert.equal(await freeUse(db([row({ mng_no: 'm1', created_at: old })]), { ...visitor, anonId: null }, 'm1'), 'spent_clinic');
+  assert.equal(await freeUse(db([row({ mng_no: 'm1', created_at: old, is_internal: true })]), visitor, 'm1'), 'first');
+  assert.equal(await freeUse(db([row({ mng_no: 'm2', anon_id: me })]), { ...visitor, isInternal: true }, 'm1'), 'first');
+  await assert.rejects(freeUse(db([], { message: 'x' }), visitor, 'm1'));
 });
 test('묻는 말과 시설 이름은 고칠 문장으로 세지 않고, 단정은 그대로 센다', () => {
   const urgent = (t: string) => inspectText(t).findings.some((f) => f.level !== 'look');

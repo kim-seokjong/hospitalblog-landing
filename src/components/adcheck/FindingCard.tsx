@@ -23,7 +23,7 @@ export function CopyButton({ text, label = '고친 문장 복사' }: { text: str
 }
 
 interface FindingCardProps {
-  readonly finding: Finding & { readonly locked?: boolean };
+  readonly finding: Finding;
   readonly no?: number;
   readonly onDismiss?: () => void;
 }
@@ -40,9 +40,7 @@ export default function FindingCard({ finding, no, onDismiss }: FindingCardProps
       ) : (
         <>
           <div className={s.old}>{finding.sentence}</div>
-          {finding.locked ? (
-            <div className={s.plain}>고친 문장은 병원을 등록하시면 볼 수 있습니다.</div>
-          ) : finding.suggestion ? (
+          {finding.suggestion ? (
             <div className={s.new}>{finding.suggestion}</div>
           ) : (
             <div className={s.new}>이 문장은 빼시는 것이 좋습니다.</div>

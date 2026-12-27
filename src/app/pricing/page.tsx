@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Script from 'next/script'
+import AccountNav from '@/components/adcheck/AccountNav'
 import { Notice, SiteFooter, SiteHeader } from '@/components/adcheck/Chrome'
 import PricePanel from '@/components/adcheck/PricePanel'
 import s from '@/components/adcheck/adcheck.module.css'
@@ -24,7 +25,7 @@ export default function PricingPage() {
       <PricingTracker />
       <Script src="https://cdn.portone.io/v2/browser-sdk.js" strategy="lazyOnload" />
       <div className={`${s.page} ${fontVars}`}>
-        <SiteHeader><Link href="/#tool">내 글 검사하기</Link><Link href="/check">우리 병원 글 보기</Link></SiteHeader>
+        <SiteHeader><Link href="/">병원 이름으로 확인하기</Link><AccountNav /></SiteHeader>
         <main>
           <PricePanel />
           <section className={s.b} style={{ paddingBottom: 30 }}>

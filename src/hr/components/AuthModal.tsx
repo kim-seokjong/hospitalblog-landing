@@ -152,13 +152,12 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
     if (savedEmail) { setEmail(savedEmail); setSaveCredentials(true); }
   }, []);
 
-  const resetFields = () => {
-    setEmail(''); setPassword(''); setFullName(''); setPhone('');
-    setHospitalName(''); setHospitalAddress(''); setPosition('');
-    setHospitalType(''); setConfirmPassword('');
-    setAgreeTerms(false); setAgreePrivacy(false);
+  /** 로그인과 회원가입을 오가도 적어 둔 내용은 남긴다. 비밀번호만 비운다. */
+  const switchMode = (next: Mode) => {
+    if (next === mode) return;
+    setMode(next);
+    setPassword(''); setConfirmPassword('');
     setError(''); setMessage('');
-    setLookupLoading(false); setLookupResults(null); setLookupMsg('');
   };
 
   const handleLookup = async () => {
@@ -358,7 +357,7 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
           {(['login', 'signup'] as Mode[]).map((m) => (
             <button
               key={m}
-              onClick={() => { setMode(m); resetFields(); }}
+              onClick={() => switchMode(m)}
               className={`flex-1 py-3 text-sm font-semibold transition-colors ${
                 mode === m ? 'text-gray-900 border-b-2 border-gray-900' : 'text-gray-500 hover:text-gray-900'
               }`}
@@ -561,10 +560,16 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
           <button
             onClick={mode === 'login' ? handleLogin : handleSignup}
             disabled={loading}
-            className="w-full py-3 bg-[#1d1f23] hover:bg-black disabled:bg-gray-300 text-white font-bold rounded text-base transition-colors"
+            className="w-full py-3 bg-[#24366f] hover:bg-[#17244f] disabled:bg-gray-300 text-white font-bold rounded-[3px] text-base transition-colors"
           >
             {loading ? '처리 중...' : mode === 'login' ? '로그인' : '가입하기'}
           </button>
+          {mode === 'login' && (
+            <p className="text-sm text-gray-600 text-center">
+              처음이신가요?{' '}
+              <button type="button" onClick={() => switchMode('signup')} disabled={loading} className="font-semibold text-gray-900 underline underline-offset-2">회원가입</button>
+            </p>
+          )}
         </div>
       </div>
     </div>

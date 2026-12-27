@@ -7,7 +7,7 @@ const LABEL = { place: '네이버 플레이스', website: '홈페이지', naver_
 
 function readText(c: ClinicChannelView): string {
   if (c.state === 'missing') return '주소를 찾지 못했습니다.';
-  if (c.channel === 'instagram') return '계정은 찾았지만 글은 읽지 못했습니다. 인스타는 로그인해야 글이 보입니다. 올리신 글을 복사해 넣으시면 바로 검수합니다.';
+  if (c.channel === 'instagram') return '계정은 찾았지만 글은 읽지 못했습니다. 인스타는 로그인해야 글이 보입니다. 병원을 등록하시면 올리신 글을 복사해 넣어 검사하실 수 있습니다.';
   if (c.state === 'unread') {
     return c.channel === 'place' ? '올려 두신 소개글을 읽지 못했습니다.' : '주소는 찾았지만 글을 읽지 못했습니다. 글자가 그림으로 들어가 있으면 읽지 못합니다.';
   }
@@ -43,7 +43,6 @@ function Channel({ c }: { c: ClinicChannelView }) {
         {c.unreadUrls.length > 0 && <p>블로그 한 곳은 글을 읽지 못했습니다.</p>}
         {c.unreadUrls.map((url) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">못 읽은 블로그 열기</a>)}
         {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{c.state === 'read' ? '읽은 곳 열기' : '주소 열기'}</a>}
-        {c.channel === 'instagram' && <a className={s.toPaste} href="#paste">글 붙여넣기</a>}
       </div>
       {c.total === 0 && c.channel !== 'place' && c.readPages.length > 0 && (
         <ul className={s.readlist}>{c.readPages.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a></li>)}</ul>

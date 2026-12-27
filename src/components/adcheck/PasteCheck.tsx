@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { markText } from '@/content/lib/adcheck/mark';
 import { needsFix, type Finding } from '@/content/lib/adcheck/types';
@@ -9,9 +8,8 @@ import FindingCard from './FindingCard';
 import s from './adcheck.module.css';
 
 interface TextResult {
-  readonly member: boolean;
   readonly sentenceCount: number;
-  readonly findings: readonly (Finding & { locked?: boolean })[];
+  readonly findings: readonly Finding[];
 }
 
 interface PasteCheckProps {
@@ -40,7 +38,6 @@ export default function PasteCheck({ maxChars, before }: PasteCheckProps) {
   };
 
   const fixes = result?.findings.filter(needsFix).length ?? 0;
-  const locked = result?.findings.some((f) => f.locked) ?? false;
   const over = text.trim().length > maxChars;
 
   return (
@@ -81,14 +78,6 @@ export default function PasteCheck({ maxChars, before }: PasteCheckProps) {
             <div className={s.lab}>{fixes > 0 ? `고칠 문장 ${fixes}곳` : `${result.sentenceCount}문장을 읽었습니다`}</div>
             {fixes === 0 && <p className={s.none}>고칠 문장을 찾지 못했습니다.</p>}
             {result.findings.map((f, i) => <FindingCard key={f.id} finding={f} no={i + 1} />)}
-            {!result.member && (
-              <div className={s.join}>
-                <p>{locked
-                  ? '병원을 등록하시면 나머지 고친 문장도 모두 보고, 이미 올린 글까지 검사할 수 있습니다.'
-                  : '병원을 등록하시면 이미 올린 글까지 모두 검사하고, 새 글도 지켜봅니다.'}</p>
-                <Link className={s.btn} href="/pricing">우리 병원 등록하기</Link>
-              </div>
-            )}
           </>
         )}
       </div>

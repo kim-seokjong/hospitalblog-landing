@@ -4,23 +4,18 @@ export const dynamic = 'force-dynamic';
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import AccountNav from '@/components/adcheck/AccountNav';
 import { Notice, SiteFooter, SiteHeader } from '@/components/adcheck/Chrome';
 import ClinicCheck from '@/components/adcheck/ClinicCheck';
-import PasteCheck from '@/components/adcheck/PasteCheck';
 import s from '@/components/adcheck/adcheck.module.css';
-import { bodyFont, fontVars } from '@/components/adcheck/fonts';
+import { fontVars } from '@/components/adcheck/fonts';
 import { trackFunnel } from '@/dev/lib/funnel';
 import JsonLd from '@/dev/lib/seo/JsonLd';
 import { HOME_FAQS } from '@/dev/lib/seo/homeFaq';
 import { buildFaqPageJsonLd, buildOrganizationJsonLd, buildSoftwareApplicationJsonLd } from '@/dev/lib/seo/schemas';
-import { createClient } from '@/dev/lib/supabase/client';
-import AuthModal from '@/hr/components/AuthModal';
 import { PLANS } from '@/payment/lib/plans';
-
-const GUEST_TEXT_MAX = 2_000;
 
 /** 보건복지부 2024년 3월 발표. 한 광고에 여러 개가 겹칠 수 있어 합이 366보다 크다. */
 const KINDS = [
@@ -43,21 +38,11 @@ function ClinicParamReader({ onClinic }: { onClinic: (name: string) => void }) {
 }
 
 export default function LandingPage() {
-  const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
-  const [user, setUser] = useState<User | null>(null);
-  const [authMode, setAuthMode] = useState<'login' | 'signup' | null>(null);
   const [clinicName, setClinicName] = useState('');
 
   useEffect(() => {
     trackFunnel('landing_view');
   }, []);
-
-  useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => setUser(data.user));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user ?? null));
-    return () => subscription.unsubscribe();
-  }, [supabase]);
 
   return (
     <>
@@ -67,25 +52,10 @@ export default function LandingPage() {
       <Suspense fallback={null}>
         <ClinicParamReader onClinic={setClinicName} />
       </Suspense>
-      {authMode && (
-        <div className={bodyFont}>
-          <AuthModal
-            initialMode={authMode}
-            initialHospitalName={clinicName}
-            onClose={() => setAuthMode(null)}
-            onSuccess={(completed) => {
-              setAuthMode(null);
-              router.push(completed === 'signup' ? '/pricing' : '/check');
-            }}
-          />
-        </div>
-      )}
       <div className={`${s.page} ${s.home} ${fontVars}`}>
         <SiteHeader>
           <a href="#price">요금</a>
-          {user
-            ? <Link className={s.link} href="/check">우리 병원 글 보기</Link>
-            : <button type="button" className={s.link} onClick={() => setAuthMode('login')}>로그인</button>}
+          <AccountNav clinicName={clinicName} />
         </SiteHeader>
         <main>
           <ClinicCheck initialName={clinicName} />
@@ -125,16 +95,7 @@ export default function LandingPage() {
               </div>
             </div>
           </section>
-          <section className={s.b} id="paste">
-            <div className={s.w}>
-              <h2>아직 올리지 않은 글이라면</h2>
-              <p className={s.para}>붙여넣어 보세요. 올리기 전에 고치는 편이 가장 쉽습니다.</p>
-              <div className={s.pane}>
-                <PasteCheck maxChars={GUEST_TEXT_MAX} before={<p className={s.plain}>고칠 문장과 이유가 여기에 나옵니다. 붙여넣은 글은 저장하지 않습니다.</p>} />
-              </div>
-            </div>
-          </section>
-          <section className={s.b} style={{ paddingTop: 0, paddingBottom: 30 }}>
+          <section className={s.b} style={{ paddingBottom: 30 }}>
             <div className={`${s.w} ${s.qa}`}>
               <h2>자주 묻는 질문</h2>
               <dl className={s.faq}>{HOME_FAQS.map((f) => <div key={f.question}><dt>{f.question}</dt><dd>{f.answer}</dd></div>)}</dl>

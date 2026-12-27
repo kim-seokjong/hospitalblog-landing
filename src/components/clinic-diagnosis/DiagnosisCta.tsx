@@ -114,7 +114,7 @@ export default function DiagnosisCta({ headline, offer, shareToken }: DiagnosisC
         </a>
         <p className="text-[12px] text-[#5b6573] mt-2 leading-relaxed">{offer.price} · 신청만으로는 비용이 생기지 않습니다</p>
         <Link
-          href="/#tool"
+          href="/"
           onClick={handleClick}
           className="mt-2 min-h-[44px] px-3 inline-flex items-center text-[12.5px] font-bold text-[#3c4653] underline underline-offset-2 hover:text-[#202020]"
         >

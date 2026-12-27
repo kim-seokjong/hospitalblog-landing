@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { ClinicReport } from '@/content/lib/adcheck/clinic-view';
 import type { FoundClinics } from '@/content/lib/adcheck/find-clinic';
 import type { ClinicCandidate } from '@/content/lib/clinic-diagnosis/types';
-import { callApi, messageOf } from './api';
+import { ApiError, callApi, messageOf } from './api';
 import ClinicReportView from './ClinicReportView';
 import s from './adcheck.module.css';
 
@@ -16,6 +17,7 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
   const [step, setStep] = useState<Step>('idle');
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<FoundClinics | null>(null);
+  const [used, setUsed] = useState(false);
   const [picked, setPicked] = useState('');
   const [report, setReport] = useState<ClinicReport | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -29,6 +31,7 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
     setStep('reading');
     setPicked(clinic.name);
     setError(null);
+    setUsed(false);
     try {
       // 네이버에서 찾은 세종 병원은 구가 없어 시 이름으로 다시 찾는다.
       const region = clinic.region || (clinic.mngNo.startsWith('naver:') ? clinic.province : '');
@@ -37,6 +40,7 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
       setFound(null);
     } catch (e) {
       setError(messageOf(e));
+      if (e instanceof ApiError && (e.code === 'free_used' || e.code === 'guest_limit')) { setUsed(true); setFound(null); }
     } finally {
       setStep('idle');
     }
@@ -45,6 +49,7 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
   const find = async () => {
     setStep('finding');
     setError(null);
+    setUsed(false);
     setFound(null);
     setReport(null);
     try {
@@ -81,6 +86,7 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
           <div aria-live="polite">
             {step === 'reading' && <p className={s.state}>{picked}의 플레이스, 홈페이지, 블로그를 찾아 읽고 있습니다. 1분 가까이 걸릴 수 있습니다.</p>}
             {error && <p className={s.err} role="alert">{error}</p>}
+            {used && !busy && <Link className={s.btn} style={{ marginTop: 14 }} href={`/pricing${picked ? `?clinic=${encodeURIComponent(picked)}` : ''}`}>우리 병원 등록하기</Link>}
             {found && !busy && <p className={s.state}>{found.message}</p>}
           </div>
           {list.length > 0 && !busy && (

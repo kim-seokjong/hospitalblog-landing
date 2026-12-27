@@ -8,7 +8,7 @@ import { buildReport, type ClinicReport } from '@/content/lib/adcheck/clinic-vie
 import { fetchPostText, listPosts } from '@/content/lib/adcheck/fetch-post';
 import { isElsewhere, regionToMatch } from '@/content/lib/adcheck/find-clinic';
 import { confirmClinic, findClinicBlogs, findClinicLink } from '@/content/lib/adcheck/find-clinic-server';
-import { CLINIC_TURN, GUEST_LIMIT_TEXT, takeGuestTurn } from '@/content/lib/adcheck/guest';
+import { GUEST_LIMIT_TEXT, takeGuestTurn } from '@/content/lib/adcheck/guest';
 import { needsFix, type Finding } from '@/content/lib/adcheck/types';
 import { findClinicPlace } from '@/content/lib/clinic-diagnosis/place';
 import { shortProvinceOf } from '@/content/lib/clinic-diagnosis/run';
@@ -21,7 +21,10 @@ export const maxDuration = 120;
 const CACHE_MS = 24 * 60 * 60 * 1000;
 /** 읽는 데 이보다 오래 걸렸으면 문장 다듬기는 건너뛰고 규칙으로 고친 문장을 쓴다. */
 const SLOW_MS = 50_000;
-const USED_TEXT = '무료 검수는 병원 한 곳에 한 번입니다. 다른 병원도 보시려면 등록해 주세요.';
+const USED_TEXT = {
+  spent_visitor: '무료 검수는 한 번입니다. 계속 보시려면 병원을 등록해 주세요.',
+  spent_clinic: '이 병원은 무료 검수를 이미 받았습니다. 지금 올라가 있는 글을 다시 보시려면 병원을 등록해 주세요.',
+} as const;
 
 interface Saved {
   readonly clinic: ClinicCandidate;
@@ -80,13 +83,13 @@ export async function POST(req: NextRequest) {
     const db = createAdminClient();
     const visitor = readVisitor(req);
     const use = await freeUse(db, visitor, mngNo);
-    if (use === 'spent') {
-      return NextResponse.json({ error: USED_TEXT, code: 'free_used' }, { status: 429 });
+    if (use === 'spent_visitor' || use === 'spent_clinic') {
+      return NextResponse.json({ error: USED_TEXT[use], code: 'free_used' }, { status: 429 });
     }
     const key = `adcheck-clinic:${mngNo}`;
     let saved = cacheGet<Saved>(key);
     if (!saved) {
-      const turn = await takeGuestTurn(req.headers, CLINIC_TURN);
+      const turn = await takeGuestTurn(req.headers);
       if (turn === 'ip' || turn === 'total') return NextResponse.json({ error: GUEST_LIMIT_TEXT[turn], code: 'guest_limit' }, { status: 429 });
       if (turn === 'error') return NextResponse.json({ error: '지금은 검수할 수 없습니다. 잠시 뒤 다시 눌러 주세요.' }, { status: 503 });
       const clinic = await confirmClinic(mngNo, name, region);
