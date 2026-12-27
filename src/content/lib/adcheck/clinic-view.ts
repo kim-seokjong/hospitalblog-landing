@@ -28,6 +28,9 @@ export interface ClinicChannelView {
   /** 실제로 읽은 쪽. 걸린 문장이 없을 때 무엇을 읽었는지 보여 준다. */
   readonly readPages: readonly { readonly title: string; readonly url: string }[];
   readonly findings: readonly ClinicFindingView[];
+  /** 이름과 지역으로 찾은 블로그라 병원 것이 아닐 수 있다. */
+  readonly guessed: boolean;
+  readonly unreadUrls: readonly string[];
 }
 
 export interface ClinicReport {
@@ -62,6 +65,8 @@ export function buildReport(
       pages: scan.pages.length,
       badPages: scan.pages.filter((p) => p.findings.some(needsFix)).length,
       total: all.length,
+      guessed: scan.guessed ?? false,
+      unreadUrls: scan.unreadUrls ?? [],
       readPages: scan.pages.map(({ title, url }) => ({ title: title.slice(0, 80), url })),
       findings: ordered.slice(0, SHOWN_FINDINGS).map(({ page, finding }) => ({
         id: finding.id,

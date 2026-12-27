@@ -122,3 +122,10 @@ test('플레이스에 등록된 인스타는 찾았다고 알리되 읽었다고
   assert.deepEqual([last?.channel, last?.state, last?.pages.length], ['instagram', 'unread', 0]);
   assert.equal((await scanClinic(clinic, place('https://evil.com/?instagram.com/gana'))).some((s) => s.channel === 'instagram'), false);
 });
+test('이름으로 찾은 블로그는 그렇다고 밝히고, 못 읽은 블로그를 숨기지 않는다', async () => {
+  const one = deps({ findPlace: async () => null, findBlogIds: async () => ['a', 'b'], list: async ({ address }) => (address === 'b' ? { ok: false, reason: 'unreachable' } as never : { ok: true, posts: [{ url: 'https://x/a/1', title: '글', published_at: null }] }) });
+  const blog = buildReport({ name: 'a', address: 'b' }, await scanClinic(clinic, one), null).channels.find((c) => c.channel === 'naver_blog');
+  assert.deepEqual([blog?.state, blog?.guessed, blog?.unreadUrls], ['read', true, ['https://blog.naver.com/b']]);
+  const listed = buildReport({ name: 'a', address: 'b' }, await scanClinic(clinic, deps()), null).channels.find((c) => c.channel === 'naver_blog');
+  assert.deepEqual([listed?.guessed, listed?.unreadUrls], [false, []]);
+});

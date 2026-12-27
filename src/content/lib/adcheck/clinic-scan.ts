@@ -34,6 +34,10 @@ export interface ChannelScan {
   readonly pages: readonly ClinicPage[];
   /** 블로그에서만: 최근 30일에 올라온 글 수. 모르면 null. */
   readonly monthlyPosts: number | null;
+  /** 플레이스에 등록된 주소가 아니라 이름과 지역으로 찾은 블로그. 남의 것일 수 있어 화면에 밝힌다. */
+  readonly guessed?: boolean;
+  /** 찾았지만 글을 못 읽은 블로그 주소. */
+  readonly unreadUrls?: readonly string[];
 }
 
 export interface ClinicScanDeps {
@@ -142,7 +146,8 @@ async function scanBlogs(ids: readonly string[], deps: ClinicScanDeps): Promise<
   const read = scans.filter((s) => s.state === 'read');
   if (read.length === 0) return scans[0];
   const counts = read.map((s) => s.monthlyPosts).filter((n): n is number => n !== null);
-  return { ...read[0], pages: dropRepeats(read.flatMap((s) => s.pages)), monthlyPosts: counts.length > 0 ? counts.reduce((a, b) => a + b, 0) : null };
+  const unreadUrls = scans.flatMap((s) => (s.state === 'unread' && s.url ? [s.url] : []));
+  return { ...read[0], unreadUrls, pages: dropRepeats(read.flatMap((s) => s.pages)), monthlyPosts: counts.length > 0 ? counts.reduce((a, b) => a + b, 0) : null };
 }
 
 function scanPlace(place: ClinicPlace | null): ChannelScan {
@@ -166,7 +171,8 @@ export async function scanClinic(clinic: ClinicCandidate, deps: ClinicScanDeps):
   ]);
   // 인스타 글은 로그인해야 보인다. 등록돼 있다는 사실과 못 읽었다는 사실만 알린다.
   const insta = found.instagram ? [nothing('instagram', 'unread', found.instagram)] : [];
-  return [scanPlace(place), site, blog, ...insta];
+  const guessed = !found.blogId && blogIds.length > 0;
+  return [scanPlace(place), site, { ...blog, guessed }, ...insta];
 }
 
 /** 고친 문장을 하나만 풀어 보여 줄 자리: 급한 문장이 있는 쪽부터. */

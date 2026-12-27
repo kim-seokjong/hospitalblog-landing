@@ -39,6 +39,9 @@ function Channel({ c }: { c: ClinicChannelView }) {
       <div>
         <h3>{LABEL[c.channel]}</h3>
         <p>{readText(c)}</p>
+        {c.guessed && <p>네이버에서 병원 이름과 지역으로 찾은 블로그입니다. 원장님 블로그가 아니면 이 부분은 빼고 봐 주세요.</p>}
+        {c.unreadUrls.length > 0 && <p>블로그 한 곳은 글을 읽지 못했습니다.</p>}
+        {c.unreadUrls.map((url) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">못 읽은 블로그 열기</a>)}
         {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{c.state === 'read' ? '읽은 곳 열기' : '주소 열기'}</a>}
         {c.channel === 'instagram' && <a className={s.toPaste} href="#paste">글 붙여넣기</a>}
       </div>
