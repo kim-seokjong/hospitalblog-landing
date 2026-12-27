@@ -42,11 +42,15 @@ test('주소는 칸 이름이 아니라 실제 주소로 가른다', () => {
 });
 test('세 곳을 읽고 되풀이되는 문장은 한 번만 센다', async () => {
   const scans = await scanClinic(clinic, deps());
-  assert.deepEqual(scans.map((s) => [s.channel, s.state, s.pages.length]), [['place', 'read', 1], ['website', 'read', 6], ['naver_blog', 'read', 5]]);
+  assert.deepEqual(scans.map((s) => [s.channel, s.state, s.pages.length]), [['place', 'read', 1], ['website', 'read', 8], ['naver_blog', 'read', 8]]);
   const report = buildReport({ name: 'a', address: 'b' }, scans, null);
   assert.deepEqual(report.channels.map((c) => [c.total, c.badPages]), [[1, 1], [1, 1], [1, 1]]);
   assert.equal(report.total, 3);
   assert.equal(report.monthlyPosts, 6);
+  const blog = report.channels[2];
+  assert.deepEqual([blog.readPages.length, blog.shown, blog.kinds], [8, 1, [{ name: '부작용·통증 없음', count: 1 }]]);
+  assert.ok(blog.readPages.every((p) => p.chars > 20 && p.sentences >= 3));
+  assert.deepEqual(blog.readPages.map((p) => p.repeated), [0, 1, 1, 1, 1, 1, 1, 1]);
 });
 test('한 곳이 실패해도 나머지는 나온다. 못 찾음과 못 읽음은 다르다', async () => {
   const scans = await scanClinic(clinic, deps({
@@ -64,8 +68,17 @@ test('고친 문장은 맛보기 하나만 나가고 본문은 나가지 않는�
   const sample = page?.findings[0] ?? null;
   assert.ok(sample?.suggestion);
   const report = buildReport({ name: 'a', address: 'b' }, scans, sample);
-  assert.equal(report.channels.flatMap((c) => c.findings).filter((f) => f.suggestion !== null).length, 1);
+  assert.equal(report.channels.flatMap((c) => c.readPages).flatMap((p) => p.findings).filter((f) => f.suggestion !== null).length, 1);
   assert.doesNotMatch(JSON.stringify(report), /진료 시간을 안내해/);
+});
+test('한 글에 같은 말이 여러 번 나오면 한 번만 보여 주고 개수는 그대로 센다', async () => {
+  const text = '대구 최고의 병원입니다. 최고의 장비를 씁니다. 최고의 의료진이 봅니다. 부작용이 전혀 없는 시술입니다.';
+  const report = buildReport({ name: 'a', address: 'b' }, await scanClinic(clinic, deps({ findPlace: async () => null, findLink: async () => 'https://gana.co.kr', read: async () => ({ ok: true, text, title: null, truncated: false }) })), null);
+  const site = report.channels.find((c) => c.channel === 'website');
+  const [first] = site?.readPages ?? [];
+  assert.equal(site?.total, 4);
+  assert.equal(site?.shown, 4);
+  assert.ok(first.findings.length < 4 && first.findings.some((f) => f.same > 0));
 });
 test('찾은 문장이 없으면 맛보기도 없다', async () => {
   const clean = await scanClinic(clinic, deps({ findPlace: async () => null, findBlogIds: async () => ['gana'], read: async () => ({ ok: true, text: '진료 시간을 안내해 드립니다.', title: null, truncated: false }) }));
@@ -115,7 +128,7 @@ test('묻는 말과 시설 이름은 고칠 문장으로 세지 않고, 단정�
   assert.equal(urgent('부작용이 없다면 믿으시겠습니까.') , true);
 });
 test('조항은 짝이 분명한 이유에만 붙는다', () => {
-  assert.equal(lawOfReason(reasonText('review')), '의료법 제56조 2항 2호');
+  assert.equal(lawOfReason(reasonText('review')), '의료법 제56조 2항 2호, 환자 치료 경험담');
   assert.equal(lawOfReason(reasonText('other')), null);
   assert.equal(lawOfReason('없는 말'), null);
 });
@@ -141,4 +154,12 @@ test('이름으로 찾은 블로그는 그렇다고 밝히고, 못 읽은 블로
   assert.deepEqual([blog?.state, blog?.guessed, blog?.unreadUrls], ['read', true, ['https://blog.naver.com/b']]);
   const listed = buildReport({ name: 'a', address: 'b' }, await scanClinic(clinic, deps()), null).channels.find((c) => c.channel === 'naver_blog');
   assert.deepEqual([listed?.guessed, listed?.unreadUrls], [false, []]);
+});
+
+test('확인만 권하는 문장이 많아도 고칠 문장은 빠지지 않는다', () => {
+  const finding = (id: string, level: 'fix' | 'look') => ({ id, level, sentence: id, phrases: [id], reasons: [], suggestion: null, by: 'rule' as const });
+  const page = (url: string, findings: ReturnType<typeof finding>[]) => ({ url, title: url, text: 'x', findings });
+  const looks = Array.from({ length: 45 }, (_, i) => finding(`l${i}`, 'look'));
+  const report = buildReport({ name: 'a', address: 'b' }, [{ channel: 'website', state: 'read', url: 'u', monthlyPosts: null, pages: [page('1', [finding('f1', 'fix'), ...looks]), page('2', [finding('f2', 'fix')])] }], null);
+  assert.deepEqual([report.channels[0].total, report.channels[0].shown], [2, 2]);
 });

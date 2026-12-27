@@ -6,7 +6,7 @@ const MAX_SITEMAPS = 4;
 
 /** 글이 없거나 광고 문구와 상관없는 쪽. */
 const SKIP_PATH =
-  /\.(?:jpe?g|png|gif|webp|svg|pdf|zip|hwp|docx?|xlsx?|pptx?|mp4|css|js|xml|ico|woff2?)$|\/(?:login|logout|join|signup|member|mypage|cart|order|admin|wp-admin|wp-json|feed|search|privacy|policy|terms)(?:[/.]|$)/i;
+  /\.(?:jpe?g|png|gif|webp|svg|pdf|zip|hwp|docx?|xlsx?|pptx?|mp4|css|js|xml|ico|woff2?)$|\/(?:login|logout|join|signup|register|write|password|member|mypage|cart|order|admin|wp-admin|wp-json|feed|search|privacy|policy|terms)(?:[/.]|$)/i;
 
 function bareHost(host: string): string {
   return host.toLowerCase().replace(/^www\./, '');

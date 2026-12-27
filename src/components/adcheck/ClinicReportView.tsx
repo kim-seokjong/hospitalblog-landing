@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { ClinicChannelView, ClinicFindingView, ClinicReport } from '@/content/lib/adcheck/clinic-view';
+import type { ClinicChannelView, ClinicFindingView, ClinicPageView, ClinicReport } from '@/content/lib/adcheck/clinic-view';
 import { PLANS } from '@/payment/lib/plans';
 import s from './adcheck.module.css';
 
@@ -11,8 +11,18 @@ function readText(c: ClinicChannelView): string {
   if (c.state === 'unread') {
     return c.channel === 'place' ? '올려 두신 소개글을 읽지 못했습니다.' : '주소는 찾았지만 글을 읽지 못했습니다. 글자가 그림으로 들어가 있으면 읽지 못합니다.';
   }
-  const what = c.channel === 'place' ? '소개글을' : c.channel === 'website' ? `${c.pages}쪽을` : `최근 글 ${c.pages}편을`;
-  return c.total > 0 ? `${what} 읽었고, 걸릴 수 있는 문장이 ${c.total}곳 있습니다.` : `${what} 읽었고, 걸릴 만한 문장을 찾지 못했습니다.`;
+  const what = c.channel === 'place' ? '소개글을' : c.channel === 'website' ? `${c.readPages.length}쪽을` : `최근 글 ${c.readPages.length}편을`;
+  const chars = c.readPages.reduce((sum, p) => sum + p.chars, 0);
+  const sentences = c.readPages.reduce((sum, p) => sum + p.sentences, 0);
+  const size = `모두 ${num(chars)}자, 문장 ${num(sentences)}개입니다.`;
+  return `${what} 열어 제목부터 본문까지 읽었습니다. ${size} ${c.total > 0 ? `걸릴 수 있는 문장이 ${num(c.total)}곳 있습니다.` : '걸릴 만한 문장을 찾지 못했습니다.'}`;
+}
+
+const num = (n: number): string => n.toLocaleString('ko-KR');
+
+function day(at: string | null): string {
+  const time = Date.parse(at ?? '');
+  return Number.isFinite(time) ? `${new Date(time).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' })}에 올린 글, ` : '';
 }
 
 function Marked({ text, phrase }: { text: string; phrase?: string }) {
@@ -21,38 +31,70 @@ function Marked({ text, phrase }: { text: string; phrase?: string }) {
   return <>{text.slice(0, at)}<mark>{phrase}</mark>{text.slice(at + phrase.length)}</>;
 }
 
-function Line({ f, place }: { f: ClinicFindingView; place: boolean }) {
+function Line({ f }: { f: ClinicFindingView }) {
+  // 낱말만 걸리고 뜻은 괜찮아 보이는 문장에 「약속하는 말」 같은 이유를 붙이면 틀린 지적이 된다.
+  const wordOnly = f.look && f.phrases.length > 0;
+  const reasons = wordOnly ? ['표시한 말은 광고에서 자주 지적됩니다. 이 문장에서는 뜻이 달라 보여 고칠 문장으로 세지 않았습니다.'] : f.reasons;
   return (
     <li>
+      {f.look && <p className={s.lookTag}>괜찮을 수 있지만 확인해 보실 문장</p>}
       <p className={s.quote}><Marked text={f.sentence} phrase={f.phrases[0]} /></p>
-      <p className={s.because}>{f.reason}{f.law && ` (${f.law} 관련)`}</p>
+      {reasons.map((reason) => <p key={reason} className={s.because}>{reason}</p>)}
+      {f.law && !wordOnly && <p className={s.lawline}>{f.law}</p>}
+      {f.same > 0 && <p className={s.because}>같은 표현이 여기에 {num(f.same)}곳 더 있습니다.</p>}
       {f.suggestion && <p className={s.instead}><b>이렇게 바꿔 쓰실 수 있습니다</b>{f.suggestion}</p>}
-      {!place && <a href={f.pageUrl} target="_blank" rel="noopener noreferrer">{f.pageTitle}</a>}
     </li>
   );
 }
 
+function PageHead({ p }: { p: ClinicPageView }) {
+  return (
+    <div className={s.pagehead}>
+      <h4><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a></h4>
+      <p>{day(p.publishedAt)}{num(p.chars)}자, 문장 {num(p.sentences)}개{p.total > 0 && `, 고칠 문장 ${num(p.total)}곳`}</p>
+      {p.repeated > 0 && <p>앞에서 보여 드린 문장이 여기에도 {num(p.repeated)}곳 있습니다.</p>}
+    </div>
+  );
+}
+
+function Pages({ c }: { c: ClinicChannelView }) {
+  const shown = c.readPages.filter((p) => p.findings.length > 0);
+  const rest = c.readPages.filter((p) => p.findings.length === 0);
+  const more = c.total - c.shown;
+  const unit = c.channel === 'website' ? '쪽' : '편';
+  return (
+    <div>
+      {c.kinds.length > 0 && <p className={s.kinds}>{c.kinds.map((k) => `${k.name} ${num(k.count)}곳`).join(', ')}</p>}
+      {shown.map((p) => (
+        <article key={p.url} className={s.readpage}>
+          <PageHead p={p} />
+          <ol>{p.findings.map((f) => <Line key={f.id} f={f} />)}</ol>
+        </article>
+      ))}
+      {more > 0 && <p className={s.more}>이 밖에 {num(more)}곳이 더 있습니다.</p>}
+      {rest.length > 0 && c.channel !== 'place' && (
+        <details className={s.rest} open={shown.length === 0}>
+          <summary>{more > 0 ? `그 밖에 읽은 ${rest.length}${unit}` : `새로 걸린 문장이 없는 ${rest.length}${unit}`}</summary>
+          {rest.map((p) => <PageHead key={p.url} p={p} />)}
+        </details>
+      )}
+    </div>
+  );
+}
+
 function Channel({ c }: { c: ClinicChannelView }) {
-  const more = c.total - c.findings.length;
   return (
     <section className={s.chan}>
       <div>
         <h3>{LABEL[c.channel]}</h3>
         <p>{readText(c)}</p>
+        {c.unreadPages > 0 && <p>{num(c.unreadPages)}{c.channel === 'website' ? '쪽' : '편'}은 열어 봤지만 글자를 읽지 못했습니다. 글이 그림으로 들어가 있으면 읽지 못합니다.</p>}
         {c.guessed && <p>네이버에서 병원 이름과 지역으로 찾은 블로그입니다. 원장님 블로그가 아니면 이 부분은 빼고 봐 주세요.</p>}
         {c.unreadUrls.length > 0 && <p>블로그 한 곳은 글을 읽지 못했습니다.</p>}
         {c.unreadUrls.map((url) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">못 읽은 블로그 열기</a>)}
         {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer">{c.state === 'read' ? '읽은 곳 열기' : '주소 열기'}</a>}
       </div>
-      {c.total === 0 && c.channel !== 'place' && c.readPages.length > 0 && (
-        <ul className={s.readlist}>{c.readPages.map((p) => <li key={p.url}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a></li>)}</ul>
-      )}
-      {c.findings.length > 0 && (
-        <div>
-          <ol>{c.findings.map((f) => <Line key={f.id} f={f} place={c.channel === 'place'} />)}</ol>
-          {more > 0 && <p className={s.more}>이 밖에 {more}곳이 더 있습니다.</p>}
-        </div>
-      )}
+      {c.readPages.length > 0 && <Pages c={c} />}
     </section>
   );
 }

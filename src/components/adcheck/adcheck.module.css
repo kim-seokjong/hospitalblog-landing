@@ -170,3 +170,11 @@
 .lookAt{background:var(--desk);padding:16px 20px;margin-top:22px;max-width:760px}.lookAt b{display:block;font-size:15px}
 .nav a,.nav button{white-space:nowrap}
 .casesLink{display:inline-block;margin-top:22px;text-decoration:none}
+.clock{margin-top:16px;font-weight:600;font-variant-numeric:tabular-nums}.clock+div .state{margin-top:4px}
+.chan .kinds{margin:0 0 26px;font-weight:600}
+.readpage+.readpage{margin-top:40px}.readpage ol{margin-top:20px}
+.pagehead h4{font-size:17px;font-weight:600;line-height:1.5}.pagehead h4 a{font-size:inherit;color:var(--ink)}.chan .pagehead p{margin-top:2px;color:var(--sub);font-size:15px}
+.readpage .pagehead{border-bottom:1px solid var(--line);padding-bottom:14px}
+.lookTag{font-size:15px;font-weight:600;color:var(--sub)}.chan li .lookTag{margin-top:0}.chan li .lookTag+.quote{margin-top:4px}
+.chan .lawline{margin-top:2px;color:var(--sub);font-size:15px}
+.rest{margin-top:34px;border-top:1px solid var(--line);padding-top:18px}.rest summary{cursor:pointer;font-weight:600}.rest .pagehead{margin-top:18px}.rest:first-child{margin-top:0;border-top:0;padding-top:0}

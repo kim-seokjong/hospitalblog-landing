@@ -9,11 +9,13 @@ import { needsFix, type Finding } from './types.ts';
 
 /** 병원 이름 하나로 플레이스·홈페이지·블로그를 찾아 읽고 검사한다. */
 
-export const CLINIC_BLOG_POSTS = 5;
-export const CLINIC_SITE_PAGES = 6;
+export const CLINIC_BLOG_POSTS = 20;
+export const CLINIC_SITE_PAGES = 20;
 /** 한 화면에 문장까지 보여 줄 개수. 나머지는 개수로만 알린다. */
-export const SHOWN_FINDINGS = 12;
-const READ_AT_ONCE = 3;
+export const SHOWN_FINDINGS = 40;
+const READ_AT_ONCE = 5;
+/** 읽기에 쓰는 시간. 넘으면 그때까지 읽은 것으로 결과를 낸다. */
+export const READ_BUDGET_MS = 40_000;
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type ClinicChannel = 'place' | 'website' | 'naver_blog' | 'instagram';
@@ -25,6 +27,11 @@ export interface ClinicPage {
   readonly title: string;
   readonly text: string;
   readonly findings: readonly Finding[];
+  readonly publishedAt?: string | null;
+  /** 이 글에서 읽은 문장 수. */
+  readonly sentences?: number;
+  /** 앞에서 읽은 글과 똑같아 다시 세지 않은 고칠 문장 수. */
+  readonly repeated?: number;
 }
 
 export interface ChannelScan {
@@ -38,6 +45,8 @@ export interface ChannelScan {
   readonly guessed?: boolean;
   /** 찾았지만 글을 못 읽은 블로그 주소. */
   readonly unreadUrls?: readonly string[];
+  /** 열어 봤지만 글자가 없던 쪽 수. */
+  readonly unreadPages?: number;
 }
 
 export interface ClinicScanDeps {
@@ -98,18 +107,28 @@ export function pickAddresses(channels: readonly PlaceChannel[], link: string | 
   };
 }
 
-async function readPages(kind: SourceKind, posts: readonly NewPost[], deps: ClinicScanDeps): Promise<readonly ClinicPage[]> {
+interface ReadPages {
+  readonly pages: readonly ClinicPage[];
+  readonly failed: number;
+}
+
+async function readPages(kind: SourceKind, posts: readonly NewPost[], deps: ClinicScanDeps): Promise<ReadPages> {
   const pages: ClinicPage[] = [];
+  const started = deps.now();
+  let tried = 0;
   for (let i = 0; i < posts.length; i += READ_AT_ONCE) {
+    if (deps.now() - started > READ_BUDGET_MS) break;
     const batch = await Promise.all(posts.slice(i, i + READ_AT_ONCE).map(async (post): Promise<ClinicPage | null> => {
       const got = await orNull('글 읽기', deps.read(kind, post.url));
       if (!got?.ok) return null;
       const text = post.title ? `${post.title}\n\n${got.text}` : got.text;
-      return { url: post.url, title: post.title ?? got.title ?? post.url, text, findings: inspectText(text).findings };
+      const { findings, sentenceCount } = inspectText(text);
+      return { url: post.url, title: post.title ?? got.title ?? post.url, text, findings, publishedAt: post.published_at, sentences: sentenceCount };
     }));
+    tried += batch.length;
     pages.push(...batch.filter((p): p is ClinicPage => p !== null));
   }
-  return pages;
+  return { pages, failed: tried - pages.length };
 }
 
 /** 쪽마다 되풀이되는 문장은 처음 나온 곳에서만 센다. */
@@ -117,8 +136,9 @@ export function dropRepeats(pages: readonly ClinicPage[]): readonly ClinicPage[]
   const seen = new Set<string>();
   return pages.map((page) => {
     const findings = page.findings.filter((f) => !seen.has(f.id));
+    const repeated = (page.repeated ?? 0) + page.findings.filter((f) => needsFix(f) && seen.has(f.id)).length;
     findings.forEach((f) => seen.add(f.id));
-    return { ...page, findings };
+    return { ...page, findings, repeated };
   });
 }
 
@@ -135,9 +155,10 @@ async function scanSource(kind: SourceKind, address: string | null, limit: numbe
   const url = kind === 'naver_blog' ? `https://blog.naver.com/${address}` : address;
   const listed = await orNull('글 목록', deps.list({ kind, address }));
   if (!listed?.ok) return nothing(kind, 'unread', url);
-  const pages = dropRepeats(await readPages(kind, listed.posts.slice(0, limit), deps));
+  const got = await readPages(kind, listed.posts.slice(0, limit), deps);
+  const pages = dropRepeats(got.pages);
   if (pages.length === 0) return nothing(kind, 'unread', url);
-  return { channel: kind, state: 'read', url, pages, monthlyPosts: kind === 'naver_blog' ? postsInMonth(listed.posts, deps.now()) : null };
+  return { channel: kind, state: 'read', url, pages, unreadPages: got.failed, monthlyPosts: kind === 'naver_blog' ? postsInMonth(listed.posts, deps.now()) : null };
 }
 
 async function scanBlogs(ids: readonly string[], deps: ClinicScanDeps): Promise<ChannelScan> {
@@ -147,14 +168,16 @@ async function scanBlogs(ids: readonly string[], deps: ClinicScanDeps): Promise<
   if (read.length === 0) return scans[0];
   const counts = read.map((s) => s.monthlyPosts).filter((n): n is number => n !== null);
   const unreadUrls = scans.flatMap((s) => (s.state === 'unread' && s.url ? [s.url] : []));
-  return { ...read[0], unreadUrls, pages: dropRepeats(read.flatMap((s) => s.pages)), monthlyPosts: counts.length > 0 ? counts.reduce((a, b) => a + b, 0) : null };
+  const unreadPages = read.reduce((sum, s) => sum + (s.unreadPages ?? 0), 0);
+  return { ...read[0], unreadUrls, unreadPages, pages: dropRepeats(read.flatMap((s) => s.pages)), monthlyPosts: counts.length > 0 ? counts.reduce((a, b) => a + b, 0) : null };
 }
 
 function scanPlace(place: ClinicPlace | null): ChannelScan {
   if (!place) return nothing('place', 'missing', null);
   const url = `https://m.place.naver.com/hospital/${place.id}/information`;
   if (!place.intro) return nothing('place', 'unread', url);
-  const page = { url, title: '플레이스 소개글', text: place.intro, findings: inspectText(place.intro).findings };
+  const { findings, sentenceCount } = inspectText(place.intro);
+  const page = { url, title: '플레이스 소개글', text: place.intro, findings, sentences: sentenceCount };
   return { channel: 'place', state: 'read', url, pages: [page], monthlyPosts: null };
 }
 

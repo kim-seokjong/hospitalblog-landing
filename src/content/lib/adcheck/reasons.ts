@@ -34,11 +34,33 @@ const LAW_ITEM: Readonly<Partial<Record<ReasonKey, number>>> = {
   review: 2, compare: 4, safety: 7, guarantee: 8, superlative: 8, specialist: 9, free: 13, certified: 14, celebrity: 14,
 };
 
+/** 조항이 막는 것을 쉬운 말로. */
+const LAW_TITLE: Readonly<Record<number, string>> = {
+  2: '환자 치료 경험담', 4: '다른 병원과의 비교', 7: '부작용 같은 중요한 정보 누락', 8: '사실을 부풀린 내용',
+  9: '근거 없는 자격이나 명칭', 13: '비급여 진료비 할인·면제', 14: '상장·인증·추천',
+};
+
+/** 개수를 묶어 보여 줄 때 쓰는 짧은 이름. */
+const KIND: Readonly<Record<ReasonKey, string>> = {
+  product: '상품명', specialist: '자격·명칭', certified: '인증', review: '환자 후기', before_after: '치료 전후',
+  free: '할인·무료', price: '진료비', celebrity: '추천·유명인', compare: '다른 병원과 비교', safety: '부작용·통증 없음',
+  guarantee: '결과 약속', superlative: '최고·유일', fear: '불안감', number: '효과 수치', newest: '최신·획기적',
+  insurance: '보험 적용', regen: '재생의료', other: '그 밖의 표현',
+};
+
+function keyOfReason(text: string): ReasonKey | undefined {
+  return (Object.keys(REASON_TEXT) as ReasonKey[]).find((k) => REASON_TEXT[k] === text);
+}
+
+export function kindOfReason(text: string): string {
+  return KIND[keyOfReason(text) ?? 'other'];
+}
+
 /** 이유 문장에 붙일 조항. 짝이 없으면 null. */
 export function lawOfReason(text: string): string | null {
-  const key = (Object.keys(REASON_TEXT) as ReasonKey[]).find((k) => REASON_TEXT[k] === text);
+  const key = keyOfReason(text);
   const item = key ? LAW_ITEM[key] : undefined;
-  return item ? `의료법 제56조 2항 ${item}호` : null;
+  return item ? `의료법 제56조 2항 ${item}호, ${LAW_TITLE[item]}` : null;
 }
 
 /** 앞에 있는 것이 먼저 걸린다. 좁은 것부터 넓은 것 순서. */
