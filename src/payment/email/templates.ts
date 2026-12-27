@@ -33,7 +33,7 @@ export function billingNotifyEmail(params: BillingNotifyParams): { subject: stri
   const body = `
     <h1 style="font-size:20px;font-weight:700;margin:0 0 16px 0;">자동결제 예정 안내</h1>
     <p style="margin:0 0 16px 0;">안녕하세요, 닥터포스트입니다.</p>
-    <p style="margin:0 0 16px 0;">고객님의 <strong>${escapeHtml(params.planName)} 플랜</strong> 자동결제 예정일이 <strong>7일 앞</strong>으로 다가왔습니다.</p>
+    <p style="margin:0 0 16px 0;">고객님의 <strong>${escapeHtml(params.planName)}</strong> 자동결제 예정일이 <strong>7일 앞</strong>으로 다가왔습니다.</p>
     ${infoBox(`
       <p style="margin:0 0 8px 0;">결제 예정일: <strong>${formatKoreanDate(params.nextBillingAt)}</strong></p>
       <p style="margin:0 0 8px 0;">결제 예정 금액: <strong>${formatPrice(params.amount)}</strong></p>
@@ -59,7 +59,7 @@ export function paymentSuccessEmail(params: PaymentSuccessParams): { subject: st
   const subject = `[닥터포스트] ${formatPrice(params.amount)} 결제가 완료되었습니다`
   const body = `
     <h1 style="font-size:20px;font-weight:700;margin:0 0 16px 0;">결제가 완료되었습니다</h1>
-    <p style="margin:0 0 16px 0;">${escapeHtml(params.planName)} 플랜 자동결제가 정상 처리되었습니다. 이용해 주셔서 감사합니다.</p>
+    <p style="margin:0 0 16px 0;">${escapeHtml(params.planName)} 자동결제가 정상 처리되었습니다. 이용해 주셔서 감사합니다.</p>
     ${infoBox(`
       <p style="margin:0 0 8px 0;">결제 일시: <strong>${formatKoreanDate(params.paidAt)}</strong></p>
       <p style="margin:0 0 8px 0;">결제 금액: <strong>${formatPrice(params.amount)}</strong></p>
@@ -85,7 +85,7 @@ export function paymentFailedEmail(params: PaymentFailedParams): { subject: stri
     : ''
   const body = `
     <h1 style="font-size:20px;font-weight:700;margin:0 0 16px 0;color:#b45309;">자동결제에 실패했습니다</h1>
-    <p style="margin:0 0 16px 0;">${escapeHtml(params.planName)} 플랜의 자동결제가 정상 처리되지 못했습니다.</p>
+    <p style="margin:0 0 16px 0;">${escapeHtml(params.planName)}의 자동결제가 정상 처리되지 못했습니다.</p>
     ${infoBox(`
       <p style="margin:0 0 8px 0;">결제 시도 금액: <strong>${formatPrice(params.amount)}</strong></p>
       ${reasonLine}
@@ -114,7 +114,7 @@ export function paymentRetryFailedEmail(params: PaymentRetryFailedParams): { sub
     : ''
   const body = `
     <h1 style="font-size:20px;font-weight:700;margin:0 0 16px 0;color:#b91c1c;">재시도 결제도 실패했습니다</h1>
-    <p style="margin:0 0 16px 0;">${escapeHtml(params.planName)} 플랜의 자동결제 재시도도 정상 처리되지 못했습니다.</p>
+    <p style="margin:0 0 16px 0;">${escapeHtml(params.planName)}의 자동결제 재시도도 정상 처리되지 못했습니다.</p>
     ${infoBox(`
       <p style="margin:0 0 8px 0;">결제 시도 금액: <strong>${formatPrice(params.amount)}</strong></p>
       ${reasonLine}
@@ -140,50 +140,10 @@ export function subscriptionCancelledEmail(params: SubscriptionCancelledParams):
   const subject = `[닥터포스트] 구독이 해지되었습니다`
   const body = `
     <h1 style="font-size:20px;font-weight:700;margin:0 0 16px 0;">구독이 해지되었습니다</h1>
-    <p style="margin:0 0 16px 0;">${escapeHtml(params.planName)} 플랜 ${reasonText}</p>
+    <p style="margin:0 0 16px 0;">${escapeHtml(params.planName)} ${reasonText}</p>
     <p style="margin:0 0 16px 0;">언제든 다시 가입하실 수 있으며, 새로운 결제 수단으로 즉시 이용 재개가 가능합니다.</p>
-    <div style="text-align:center;margin:24px 0;">${button('https://www.hospitalblog.kr/pricing', '플랜 다시 보기')}</div>
+    <div style="text-align:center;margin:24px 0;">${button('https://www.hospitalblog.kr/pricing', '다시 구독하기')}</div>
     <p style="margin:0;font-size:13px;color:#6b7280;">이용해 주셔서 감사합니다. 더 좋은 서비스로 다시 만나뵙겠습니다.</p>
   `
   return { subject, html: renderLayout({ preheader: '구독이 해지되었습니다.', bodyHtml: body }) }
-}
-
-interface MonthlyReportParams {
-  /** '2026년 6월' 형태 표기 */
-  periodText: string
-  /** 'YYYY-MM' — 리포트 페이지 링크에 사용 */
-  period: string
-  hospitalName: string | null
-  generated: number
-  published: number
-  complianceChecked: number
-  top10Count: number
-}
-
-export function monthlyReportEmail(params: MonthlyReportParams): { subject: string; html: string } {
-  const subject = `[닥터포스트] ${params.periodText} 성과 리포트가 도착했어요`
-  const greeting = params.hospitalName
-    ? `${escapeHtml(params.hospitalName)} 원장님, 지난달에도 닥터포스트가 함께했습니다.`
-    : '지난달에도 닥터포스트가 함께했습니다.'
-  const top10Line = params.top10Count > 0
-    ? `<p style="margin:0;">검색 상위 10위 진입: <strong>${params.top10Count}건</strong></p>`
-    : ''
-  const reportUrl = `https://www.hospitalblog.kr/app/monthly-report/${params.period}`
-  const body = `
-    <h1 style="font-size:20px;font-weight:700;margin:0 0 16px 0;">${escapeHtml(params.periodText)} 성과 리포트</h1>
-    <p style="margin:0 0 16px 0;">${greeting}</p>
-    ${infoBox(`
-      <p style="margin:0 0 8px 0;">AI 글 생성: <strong>${params.generated}회</strong></p>
-      <p style="margin:0 0 8px 0;">발행한 글: <strong>${params.published}건</strong></p>
-      <p style="margin:0 ${top10Line ? '0 8px 0' : ''};">의료광고법 자동 검사: <strong>${params.complianceChecked}건</strong></p>
-      ${top10Line}
-    `)}
-    <p style="margin:0 0 16px 0;">순위 변동과 다음 달 추천 액션은 리포트 전문에서 확인하실 수 있습니다. PDF 저장도 가능합니다.</p>
-    <div style="text-align:center;margin:24px 0;">${button(reportUrl, '월간 리포트 보기')}</div>
-    <p style="margin:0;font-size:13px;color:#6b7280;">검색 순위는 네이버 블로그 검색 관련도 기준 추정치이며, 실제 성과를 보장하지 않습니다.</p>
-  `
-  return {
-    subject,
-    html: renderLayout({ preheader: `${params.periodText} 닥터포스트 성과 요약이 도착했습니다.`, bodyHtml: body }),
-  }
 }

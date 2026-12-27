@@ -132,6 +132,9 @@ test('결제 훅: 플랜 활성화(activateUserPlan) 지점에서 블로그를 �
   const after = paymentRepoSource.indexOf('\nexport ', start + 1);
   const activateBody = paymentRepoSource.slice(start, after === -1 ? undefined : after);
   assert.match(activateBody, /provisionClinicSite\(admin, params\.userId, signal\)/);
+  // 문구 검수 상품을 결제한 병원의 공개 블로그가 저절로 열리면 안 된다(2026-12-27).
+  const guard = activateBody.indexOf('if (!isContentPlanId(params.plan)) return');
+  assert.ok(guard >= 0 && guard < activateBody.indexOf('provisionClinicSite(admin'), '검수 상품 가드가 개설보다 앞에 있어야 한다');
 });
 
 test('결제 훅: service role 클라이언트로 실행된다(남의 슬러그 중복 확인 필요)', () => {

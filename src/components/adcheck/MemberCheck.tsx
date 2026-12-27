@@ -2,17 +2,17 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PostView } from '@/content/lib/adcheck/view';
 import { needsFix } from '@/content/lib/adcheck/types';
-import { createClient } from '@/dev/lib/supabase/client';
+import MemberNotices from '@/components/member/MemberNotices';
+import MemberShell from '@/components/member/MemberShell';
 import AuthModal from '@/hr/components/AuthModal';
 import { ApiError, callApi, messageOf } from './api';
-import { Notice, SiteFooter, SiteHeader } from './Chrome';
 import FindingCard from './FindingCard';
 import PasteCheck from './PasteCheck';
 import s from './adcheck.module.css';
-import { bodyFont, fontVars } from './fonts';
+import { bodyFont } from './fonts';
 
 type Kind = 'naver_blog' | 'website';
 
@@ -27,7 +27,7 @@ interface Overview {
   readonly sources: readonly SourceView[];
   readonly posts: readonly PostView[];
   readonly remaining: number;
-  readonly writer: boolean;
+  readonly admin: boolean;
   readonly record: { month: number; checked: number; pasted: number; found: number; fixed: number };
 }
 
@@ -139,7 +139,6 @@ function PostItem({ post, onAction }: { post: PostView; onAction: (id: string, b
 
 export default function MemberCheck() {
   const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
   const [data, setData] = useState<Overview | null>(null);
   const [gate, setGate] = useState<'login' | 'plan' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -203,11 +202,6 @@ export default function MemberCheck() {
     }
   };
 
-  const logout = async () => {
-    await supabase.auth.signOut();
-    router.push('/');
-  };
-
   const read = data?.posts.filter((p) => p.checkedAt).length ?? 0;
   const bad = data?.posts.filter((p) => p.level !== null).length ?? 0;
 
@@ -219,67 +213,58 @@ export default function MemberCheck() {
           onSuccess={(mode) => { if (mode === 'signup') router.push('/pricing'); else void refresh(); }}
         /></div>
       )}
-      <div className={`${s.page} ${fontVars}`}>
-        <SiteHeader>
-          {data?.writer && <Link className={s.keep} href="/app">글 작성</Link>}
-          <Link className={s.keep} href="/app/subscription">구독 관리</Link>
-          <button type="button" className={s.link} onClick={() => void logout()}>로그아웃</button>
-        </SiteHeader>
-        <main className={s.main}>
-          <div className={s.w}>
-            <h1 className={s.title}>우리 병원 글 점검</h1>
-            {error && <p className={s.err} role="alert">{error}</p>}
-            {!data && !gate && !error && <p className={s.plain}>불러오고 있습니다.</p>}
-            {gate === 'plan' && (
-              <div className={s.join}>
-                <p>병원을 등록하시면 이 화면에서 블로그와 홈페이지 글을 검사하실 수 있습니다.</p>
-                <Link className={s.btn} href="/pricing">우리 병원 등록하기</Link>
-              </div>
-            )}
-            {data && (
-              <>
-                <section className={s.panel}>
-                  <div className={s.h}><h2 style={{ font: 'inherit', letterSpacing: 0 }}>검사할 주소</h2><span>매일 아침 새 글이 있는지 확인합니다</span></div>
-                  <div className={s.c}>
-                    {(['naver_blog', 'website'] as const).map((kind) => (
-                      <SourceForm key={kind} kind={kind} current={data.sources.find((x) => x.kind === kind)} onSaved={refresh} />
-                    ))}
-                  </div>
-                </section>
-
-                <section className={s.panel}>
-                  <div className={s.h}>
-                    <h2 style={{ font: 'inherit', letterSpacing: 0 }}>{bad > 0 ? `고칠 글 ${bad}편` : '올린 글'}</h2>
-                    <span aria-live="polite">{scanning ? `글을 읽고 있습니다. ${data.remaining}편 남았습니다` : `읽은 글 ${read}편`}</span>
-                  </div>
-                  {data.posts.length === 0
-                    ? <div className={s.c}><p className={s.plain}>위에 블로그나 홈페이지 주소를 등록하시면 올라가 있는 글을 검사합니다.</p></div>
-                    : data.posts.map((p) => <PostItem key={p.id} post={p} onAction={act} />)}
-                </section>
-
-                <section className={s.panel}>
-                  <div className={s.h}><h2 style={{ font: 'inherit', letterSpacing: 0 }}>올리기 전 글 검사</h2><span>붙여넣은 글은 저장하지 않습니다</span></div>
-                  <div className={s.pane}>
-                    <PasteCheck maxChars={MEMBER_TEXT_MAX} before={<p className={s.plain}>글을 붙여넣고 검사하기를 누르시면 고칠 문장과 바꿔 쓸 문장이 여기에 나옵니다.</p>} />
-                  </div>
-                </section>
-
-                <section className={s.panel}>
-                  <div className={s.h}><h2 style={{ font: 'inherit', letterSpacing: 0 }}>{data.record.month}월 점검 기록</h2></div>
-                  <div className={`${s.c} ${s.nums}`}>
-                    <div><strong>{data.record.checked}</strong>글을 읽은 횟수</div>
-                    <div><strong>{data.record.found}</strong>찾은 문장</div>
-                    <div><strong>{data.record.fixed}</strong>고쳐진 문장</div>
-                    <div><strong>{data.record.pasted}</strong>올리기 전 검사</div>
-                  </div>
-                </section>
-              </>
-            )}
+      <MemberShell page="check" admin={data?.admin ?? false} signedIn={gate !== 'login'}>
+        <h1 className={s.title}>우리 병원 글 점검</h1>
+        {gate !== 'login' && <MemberNotices />}
+        {error && <p className={s.err} role="alert">{error}</p>}
+        {!data && !gate && !error && <p className={s.plain}>불러오고 있습니다.</p>}
+        {gate === 'plan' && (
+          <div className={s.join}>
+            <p>병원을 등록하시면 이 화면에서 블로그와 홈페이지 글을 검사하실 수 있습니다.</p>
+            <Link className={s.btn} href="/pricing">우리 병원 등록하기</Link>
           </div>
-        </main>
-        <Notice />
-        <SiteFooter />
-      </div>
+        )}
+        {data && (
+          <>
+            <section className={s.panel}>
+              <div className={s.h}><h2 style={{ font: 'inherit', letterSpacing: 0 }}>검사할 주소</h2><span>매일 아침 새 글이 있는지 확인합니다</span></div>
+              <div className={s.c}>
+                {(['naver_blog', 'website'] as const).map((kind) => (
+                  <SourceForm key={kind} kind={kind} current={data.sources.find((x) => x.kind === kind)} onSaved={refresh} />
+                ))}
+              </div>
+            </section>
+
+            <section className={s.panel}>
+              <div className={s.h}>
+                <h2 style={{ font: 'inherit', letterSpacing: 0 }}>{bad > 0 ? `고칠 글 ${bad}편` : '올린 글'}</h2>
+                <span aria-live="polite">{scanning ? `글을 읽고 있습니다. ${data.remaining}편 남았습니다` : `읽은 글 ${read}편`}</span>
+              </div>
+              {data.posts.length === 0
+                ? <div className={s.c}><p className={s.plain}>위에 블로그나 홈페이지 주소를 등록하시면 올라가 있는 글을 검사합니다.</p></div>
+                : data.posts.map((p) => <PostItem key={p.id} post={p} onAction={act} />)}
+            </section>
+
+            <section className={s.panel}>
+              <div className={s.h}><h2 style={{ font: 'inherit', letterSpacing: 0 }}>올리기 전 글 검사</h2><span>붙여넣은 글은 저장하지 않습니다</span></div>
+              <div className={s.pane}>
+                <PasteCheck maxChars={MEMBER_TEXT_MAX} before={<p className={s.plain}>글을 붙여넣고 검사하기를 누르시면 고칠 문장과 바꿔 쓸 문장이 여기에 나옵니다.</p>} />
+              </div>
+            </section>
+
+            <section className={s.panel}>
+              <div className={s.h}><h2 style={{ font: 'inherit', letterSpacing: 0 }}>{data.record.month}월 점검 기록</h2></div>
+              <div className={`${s.c} ${s.nums}`}>
+                <div><strong>{data.record.checked}</strong>글을 읽은 횟수</div>
+                <div><strong>{data.record.found}</strong>찾은 문장</div>
+                <div><strong>{data.record.fixed}</strong>고쳐진 문장</div>
+                <div><strong>{data.record.pasted}</strong>올리기 전 검사</div>
+              </div>
+            </section>
+          </>
+        )}
+        {data && <p className={s.ex} style={{ marginTop: 26 }}>닥터포스트의 검사는 참고용입니다. 의료광고 심의나 법률 판단을 대신하지 않으며, 그림 속 글자는 검사하지 못할 수 있습니다.</p>}
+      </MemberShell>
     </>
   );
 }

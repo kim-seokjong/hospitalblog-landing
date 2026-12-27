@@ -17,7 +17,7 @@ export default function PrivacyPage() {
             ← 홈으로
           </Link>
           <h1 className="text-3xl font-bold text-[#202020] mb-3">개인정보처리방침</h1>
-          <p className="text-sm text-[#5b6573]">시행일: 2026년 5월 2일 &nbsp;|&nbsp; 최종 수정: 2026년 12월 25일</p>
+          <p className="text-sm text-[#5b6573]">시행일: 2026년 5월 2일 &nbsp;|&nbsp; 최종 수정: 2026년 12월 27일</p>
         </div>
 
         <div className="space-y-10 text-sm leading-relaxed">
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
                 <p className="font-medium text-[#202020] mb-2">서비스 이용 과정에서 자동 수집</p>
                 <ul className="list-disc list-inside space-y-1 text-[#4a4f55] ml-2">
                   <li>IP 주소, 접속 기기 정보, 브라우저 종류</li>
-                  <li>서비스 이용 기록(생성 횟수, 접속 일시)</li>
+                  <li>서비스 이용 기록(검사 횟수, 접속 일시)</li>
                   <li>쿠키(세션 유지 목적)</li>
                 </ul>
               </div>
@@ -62,13 +62,6 @@ export default function PrivacyPage() {
                   <li>등록한 블로그·홈페이지 주소, 공개된 글의 주소와 제목, 고칠 문장과 검사 결과</li>
                   <li>붙여넣은 글은 검사에만 쓰고 회사 서버에 저장하지 않습니다. 환자 이름·연락처 등 개인정보는 넣지 말아 주세요.</li>
                   <li>가입 전 체험 횟수 확인을 위한 IP 주소의 암호화 값(이틀 뒤 순차 삭제)</li>
-                </ul>
-              </div>
-              <div>
-                <p className="font-medium text-[#202020] mb-2">콘텐츠 생성 시 (선택 입력)</p>
-                <ul className="list-disc list-inside space-y-1 text-[#4a4f55] ml-2">
-                  <li>병원 로고, 병원 사진(외관·내부·장비·의료진·기타), AI 가상 진행자 설정값 및 생성된 가상 진행자 이미지</li>
-                  <li>영상 진행자는 실존 인물이 아닌 <strong>AI 가상 진행자</strong>로 생성됩니다(실제 원장님 얼굴 미사용). 의료진·환자가 식별되는 사진은 이용자의 동의가 있는 경우에만 수집·이용합니다.</li>
                 </ul>
               </div>
             </div>
@@ -81,8 +74,8 @@ export default function PrivacyPage() {
             </h2>
             <ul className="list-disc list-inside space-y-2 text-[#4a4f55] ml-2">
               <li>회원 식별 및 서비스 제공</li>
-              <li>요금제 관리 및 결제 처리</li>
-              <li>콘텐츠 AI 생성 서비스 운영</li>
+              <li>구독 관리 및 결제 처리</li>
+              <li>의료광고 문구 검수 서비스 운영</li>
               <li>서비스 개선 및 신규 기능 개발</li>
               <li>고객 문의 대응 및 공지사항 전달</li>
               <li>부정 이용 방지 및 법적 의무 이행</li>
@@ -153,8 +146,7 @@ export default function PrivacyPage() {
                 <tbody>
                   {[
                     ['Supabase Inc.', '회원 인증 및 데이터베이스 운영'],
-                    ['Anthropic / OpenAI', '문구 검수 및 AI 콘텐츠 생성 처리 (입력 데이터 임시 처리)'],
-                    ['fal.ai', 'AI 이미지·영상 및 AI 가상 진행자 립싱크 영상 생성 처리 (입력 데이터 임시 처리)'],
+                    ['Anthropic / OpenAI', '문구 검수 처리 (입력 데이터 임시 처리)'],
                     ['한국결제네트웍스(KPN)', '신용/체크카드 결제 처리'],
                     ['포트원(PortOne)', '결제 연동 대행(빌링키 발급·결제 게이트웨이)'],
                     ['Vercel Inc.', '서비스 호스팅 및 배포'],
@@ -171,11 +163,11 @@ export default function PrivacyPage() {
             <div className="mt-4 bg-[#eef2f6] border border-[#b4bfce] rounded-xl p-5 text-[#4a4f55]">
               <p className="font-medium text-[#202020] mb-2">개인정보의 국외 이전 고지 (개인정보 보호법 제28조의8)</p>
               <ul className="list-disc list-inside space-y-1 text-[#4a4f55] ml-1">
-                <li><span className="text-[#202020]">이전받는 자:</span> Anthropic, OpenAI, fal.ai, Supabase, Vercel 등</li>
+                <li><span className="text-[#202020]">이전받는 자:</span> Anthropic, OpenAI, Supabase, Vercel 등</li>
                 <li><span className="text-[#202020]">이전되는 국가:</span> 미국 등</li>
                 <li><span className="text-[#202020]">이전 일시 및 방법:</span> 서비스 이용 시 정보통신망을 통한 전송</li>
-                <li><span className="text-[#202020]">이전 항목:</span> 이용자가 입력·업로드한 콘텐츠 데이터 및 이미지·영상</li>
-                <li><span className="text-[#202020]">이전 목적:</span> AI 콘텐츠 생성 및 호스팅</li>
+                <li><span className="text-[#202020]">이전 항목:</span> 회원 정보, 이용자가 검사한 글과 검사 결과</li>
+                <li><span className="text-[#202020]">이전 목적:</span> 문구 검수 및 호스팅</li>
                 <li><span className="text-[#202020]">보유·이용 기간:</span> 처리 완료 후 즉시 파기 또는 위탁계약 종료 시까지</li>
               </ul>
             </div>
@@ -260,7 +252,7 @@ export default function PrivacyPage() {
           </section>
 
           <p className="text-xs text-[#5b6573] pt-6 border-t border-[#b4bfce]">
-            본 방침은 2026년 5월 2일부터 적용됩니다. (최종 수정: 2026년 12월 25일)
+            본 방침은 2026년 5월 2일부터 적용됩니다. (최종 수정: 2026년 12월 27일)
           </p>
         </div>
       </div>

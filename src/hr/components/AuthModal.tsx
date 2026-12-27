@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/dev/lib/supabase/client';
 import { trackEvent } from '@/dev/lib/meta-pixel';
 import { trackFunnel } from '@/dev/lib/funnel';
+import { HOSPITAL_TYPES, POSITIONS } from '@/hr/lib/hospital-types';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -18,13 +19,6 @@ interface AuthModalProps {
 
 type Mode = 'login' | 'signup';
 
-const POSITIONS = ['원장', '부원장', '간호사', '원무', '마케터', '기타'] as const;
-
-const HOSPITAL_TYPES = [
-  '내과', '외과', '피부과', '성형외과', '정형외과', '안과',
-  '이비인후과', '치과', '한의원', '산부인과', '소아과', '신경과',
-  '정신건강의학과', '재활의학과', '가정의학과', '비뇨기과', '기타',
-] as const;
 
 const SAVED_EMAIL_KEY = 'dp_saved_email';
 const LEGACY_SAVED_PW_KEY = 'dp_saved_pw';
@@ -482,7 +476,6 @@ export default function AuthModal({ onClose, onSuccess, initialMode = 'login', c
                     <option value="">선택</option>
                     {HOSPITAL_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
-                  <p className="text-xs text-gray-500">글 작성 시 이 유형으로 고정됩니다.</p>
                 </div>
 
                 {/* 병원 주소 */}

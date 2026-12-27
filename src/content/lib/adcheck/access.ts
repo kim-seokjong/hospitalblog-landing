@@ -2,13 +2,13 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient, createServerSupabaseClient } from '@/dev/lib/supabase/server';
 import { isAdmin } from '@/hr/lib/admin';
-import { isActiveContentPlan, isActivePlan } from '@/payment/lib/plans';
+import { isActivePlan } from '@/payment/lib/plans';
 
 export interface AdcheckMember {
   readonly userId: string;
   readonly db: SupabaseClient;
-  /** 예전 글 작성 요금제 회원(또는 관리자)인지. 글 작성 화면 길을 보여 줄 때 쓴다. */
-  readonly writer: boolean;
+  /** 관리자 메뉴를 보여 줄지. */
+  readonly admin: boolean;
 }
 
 export type AccessResult =
@@ -25,14 +25,14 @@ export async function requireAdcheckMember(): Promise<AccessResult> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return deny('로그인이 필요합니다.', 'login', 401);
   const db = createAdminClient();
-  if (isAdmin(user.email)) return { ok: true, member: { userId: user.id, db, writer: true } };
+  if (isAdmin(user.email)) return { ok: true, member: { userId: user.id, db, admin: true } };
   const { data: profile, error } = await db.from('profiles').select('plan, plan_expires_at').eq('id', user.id).single();
   if (error || !profile) {
     console.error('[adcheck] 회원 정보 조회 실패:', error?.message);
     return deny('회원 정보를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 'profile', 503);
   }
   if (!isActivePlan(profile.plan, profile.plan_expires_at)) return deny('구독을 시작하면 이용하실 수 있습니다.', 'plan', 402);
-  return { ok: true, member: { userId: user.id, db, writer: isActiveContentPlan(profile.plan, profile.plan_expires_at) } };
+  return { ok: true, member: { userId: user.id, db, admin: false } };
 }
 
 export function serverError(where: string, error: unknown): NextResponse {

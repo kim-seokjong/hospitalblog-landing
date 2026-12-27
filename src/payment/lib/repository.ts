@@ -6,7 +6,7 @@ import { purgeCareCredentials } from './care-retention'
 import { isUndefinedColumn, isUndefinedTable } from '@/dev/lib/optional-columns'
 import { randomUUID } from 'crypto'
 import type { Payment, PaymentStatus, Profile, BillingKey } from './types'
-import type { PlanId } from './plans'
+import { isContentPlanId, type PlanId } from './plans'
 
 function getAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -471,6 +471,9 @@ export async function activateUserPlan(params: {
       updated_at: new Date().toISOString(),
     })
   if (error) throw new Error(`플랜 활성화 실패: ${error.message}`)
+
+  // 문구 검수 상품은 남의 글을 검사만 한다. 병원 이름의 공개 블로그를 열면 안 된다.
+  if (!isContentPlanId(params.plan)) return
 
   // ★ 유료 활성화 = 병원 블로그 자동 개설 시점.
   //   여기(플랜 활성화 단일 관문)에 거는 이유: 최초 빌링 확인(payment/billing/confirm),

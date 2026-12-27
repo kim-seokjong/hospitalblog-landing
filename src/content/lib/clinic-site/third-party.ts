@@ -20,8 +20,7 @@ export type RootLayoutTag =
   | 'saas-json-ld'
   | 'meta-pixel'
   | 'portone-browser-sdk'
-  | 'vercel-analytics'
-  | 'notification-bell';
+  | 'vercel-analytics';
 
 export interface RootLayoutTagPolicy {
   /** 고객 병원 블로그에서도 렌더할지 여부. */
@@ -60,12 +59,6 @@ const POLICY: Readonly<Record<RootLayoutTag, RootLayoutTagPolicy>> = {
       '우리가 호스팅하는 사이트의 트래픽 측정(쿠키 없음·개인 식별 없음·광고 프로파일링 없음). ' +
       '병원에 "블로그에 방문자가 들어온다"를 보여주는 제품 지표라 유지한다. ' +
       '차단이 필요하면 이 값만 false 로 바꾸면 된다.',
-  },
-  'notification-bell': {
-    allowedOnClinicSite: false,
-    reason:
-      '로그인한 회원에게만 뜨는 닥터포스트 제품 UI. 고객 병원의 공개 블로그 화면에 ' +
-      '우리 서비스 UI 가 겹쳐 보이면 안 된다(공개 페이지 = 환자가 보는 화면).',
   },
 };
 

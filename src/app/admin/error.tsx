@@ -1,23 +1,14 @@
 'use client';
 
-interface ErrorProps {
-  error: Error & { digest?: string };
-  reset: () => void;
-}
+import s from '@/components/adcheck/adcheck.module.css';
+import { fontVars } from '@/components/adcheck/fonts';
 
-export default function Error({ error, reset }: ErrorProps) {
+export default function AdminError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <div className="min-h-screen bg-[#eef2f6] text-[#202020] p-8">
-      <h2 className="text-xl font-bold mb-2">대시보드 로드 실패</h2>
-      <pre className="text-sm text-red-600 mb-4 whitespace-pre-wrap">
-        {error.message}
-      </pre>
-      <button
-        onClick={reset}
-        className="px-4 py-2 bg-[#ff4628] hover:bg-[#e63a1c] rounded text-sm text-white"
-      >
-        다시 시도
-      </button>
-    </div>
+    <div className={`${s.page} ${fontVars}`}><main className={s.main}><div className={s.w}>
+      <h1 className={s.title}>회원 관리를 불러오지 못했습니다</h1>
+      <p className={s.err} role="alert">{error.message}{error.digest ? ` (오류 번호 ${error.digest})` : ''}</p>
+      <button type="button" className={s.btn} onClick={reset}>다시 불러오기</button>
+    </div></main></div>
   );
 }

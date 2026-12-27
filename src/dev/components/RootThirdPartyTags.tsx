@@ -5,7 +5,6 @@ import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { Analytics } from '@vercel/analytics/next';
 import MetaPixel from './MetaPixel';
-import NotificationBellSlot from '@/hr/components/NotificationBellSlot';
 import { isClinicSiteBrowserContext } from '@/content/lib/clinic-site/slug';
 import {
   isAllowedOnTokenBearingPath,
@@ -63,8 +62,6 @@ export default function RootThirdPartyTags() {
           Web Analytics 를 켜야 데이터가 수집된다 (프로젝트 → Analytics → Enable).
           자체 퍼널(funnel_events)과 병행. 병원 블로그에서도 유지한다(third-party.ts 정책). */}
       {showTag('vercel-analytics') && <Analytics />}
-      {/* 알림 벨 — 로그인 판정은 NotificationBellSlot 이 클라이언트에서 한다. */}
-      {showTag('notification-bell') && <NotificationBellSlot />}
     </>
   );
 }

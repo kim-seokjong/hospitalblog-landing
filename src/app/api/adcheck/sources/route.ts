@@ -35,7 +35,7 @@ export async function GET() {
       posts: toPostViews(posts, sources),
       remaining: posts.filter((p) => p.due).length,
       record,
-      writer: access.member.writer,
+      admin: access.member.admin,
     });
   } catch (error) {
     return serverError('목록 조회', error);

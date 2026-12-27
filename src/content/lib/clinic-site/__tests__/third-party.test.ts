@@ -26,9 +26,8 @@ test('★ 병원 블로그에서는 PortOne 결제 SDK 가 로드되지 않는�
   assert.equal(isAllowedOnClinicSite('portone-browser-sdk'), false);
 });
 
-test('★ 병원 블로그에서는 SaaS JSON-LD·알림벨도 나가지 않는다', () => {
+test('★ 병원 블로그에서는 SaaS JSON-LD도 나가지 않는다', () => {
   assert.equal(shouldRenderTag('saas-json-ld', true), false);
-  assert.equal(shouldRenderTag('notification-bell', true), false);
 });
 
 test('★ 메인 사이트에서는 전부 그대로 로드된다 (기존 동작 100% 유지)', () => {
@@ -44,7 +43,6 @@ test('Vercel Analytics 는 병원 블로그에서도 유지한다 (쿠키·개�
 test('차단 목록이 명세와 정확히 일치한다 (새 태그가 조용히 새어나가지 않도록)', () => {
   assert.deepEqual(clinicSiteBlockedTags().sort(), [
     'meta-pixel',
-    'notification-bell',
     'portone-browser-sdk',
     'saas-json-ld',
   ]);
@@ -83,10 +81,6 @@ test('서드파티 묶음: PortOne SDK 스크립트는 정책 게이트 뒤에�
     tagsSource,
     /showTag\('portone-browser-sdk'\)\s*&&\s*<Script\s+src="https:\/\/cdn\.portone\.io/,
   );
-});
-
-test('서드파티 묶음: 알림벨도 정책 게이트를 통과한다', () => {
-  assert.match(tagsSource, /showTag\('notification-bell'\)\s*&&/);
 });
 
 test('서드파티 묶음: 차단 대상 태그가 전부 게이트에 등장한다 (누락 감지)', () => {
@@ -204,7 +198,7 @@ test('병원 블로그 페이지에는 클라이언트 컴포넌트·window 접�
 
 test('shouldRenderTag: 타입 안전하게 전 태그를 커버한다', () => {
   const tags: RootLayoutTag[] = allRootLayoutTags();
-  assert.ok(tags.length >= 5);
+  assert.ok(tags.length >= 4);
   for (const tag of tags) {
     assert.equal(typeof shouldRenderTag(tag, true), 'boolean');
   }
@@ -237,7 +231,6 @@ test('★ 공유 리포트 주소에서는 Vercel Analytics 도 렌더하지 않
 });
 
 test('raw URL 을 안 보내는 태그는 토큰 경로에서도 유지된다', () => {
-  assert.equal(isAllowedOnTokenBearingPath('notification-bell'), true);
   assert.equal(isAllowedOnTokenBearingPath('portone-browser-sdk'), true);
 });
 
@@ -246,7 +239,7 @@ test('★ raw URL 을 보내는 태그 목록에 빠진 것이 없는지 — 새
   // raw URL 전송 여부를 판단하게 만든다.
   const known: RootLayoutTag[] = [
     'saas-json-ld', 'meta-pixel', 'portone-browser-sdk',
-    'vercel-analytics', 'notification-bell',
+    'vercel-analytics',
   ];
   assert.deepEqual(allRootLayoutTags().sort(), known.sort());
 });

@@ -2,13 +2,23 @@
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "^hospitalblog\\.kr$" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "^hospitalblog\\.kr$"
+        }
+      ],
       "destination": "https://www.hospitalblog.kr/",
       "permanent": true
     },
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "^hospitalblog\\.kr$" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "^hospitalblog\\.kr$"
+        }
+      ],
       "destination": "https://www.hospitalblog.kr/:path*",
       "permanent": true
     }
@@ -47,23 +57,8 @@
     "app/api/cron/billing-cancel/route.ts": {
       "maxDuration": 120
     },
-    "app/api/cron/track-rankings/route.ts": {
-      "maxDuration": 300
-    },
-    "app/api/cron/warm-serp-cache/route.ts": {
-      "maxDuration": 300
-    },
-    "app/api/cron/monthly-report/route.ts": {
-      "maxDuration": 300
-    },
-    "app/api/cron/geo-tracking/route.ts": {
-      "maxDuration": 300
-    },
     "app/api/cron/site-auto-publish/route.ts": {
       "maxDuration": 120
-    },
-    "app/api/cron/trial-report/route.ts": {
-      "maxDuration": 300
     },
     "app/api/cron/registry-health/route.ts": {
       "maxDuration": 120
@@ -88,30 +83,6 @@
     {
       "path": "/api/cron/billing-cancel",
       "schedule": "30 19 * * *"
-    },
-    {
-      "path": "/api/cron/track-rankings",
-      "schedule": "0 18 * * *"
-    },
-    {
-      "path": "/api/cron/warm-serp-cache",
-      "schedule": "0 20 * * 0"
-    },
-    {
-      "path": "/api/cron/monthly-report",
-      "schedule": "0 0 1 * *"
-    },
-    {
-      "path": "/api/cron/geo-tracking",
-      "schedule": "0 1 * * 1"
-    },
-    {
-      "path": "/api/cron/site-auto-publish",
-      "schedule": "0 2 * * *"
-    },
-    {
-      "path": "/api/cron/trial-report",
-      "schedule": "0 22 * * *"
     },
     {
       "path": "/api/cron/registry-health",

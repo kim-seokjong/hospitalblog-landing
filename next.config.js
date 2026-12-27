@@ -1,3 +1,5 @@
+const { retiredPaths } = require('./retired-paths');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -8,6 +10,7 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      ...retiredPaths,
       // 전자책(크몽) 독자용 단축 경로 — 인쇄물에는 깔끔한 주소만 노출하고 UTM은 여기서 부착
       {
         source: '/ebook',

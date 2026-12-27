@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient, createServerSupabaseClient } from '@/dev/lib/supabase/server';
 
+/** 없앤 블로그 글쓰기 서비스의 알림. 기록은 남기고 화면에는 보내지 않는다. */
+const RETIRED_TYPES = '(monthly_report,usage_warning)';
+
 export async function GET() {
   try {
     const userSupabase = await createServerSupabaseClient();
@@ -16,6 +19,7 @@ export async function GET() {
       .from('notifications')
       .select('id, type, title, message, is_read, created_at')
       .eq('user_id', user.id)
+      .not('type', 'in', RETIRED_TYPES)
       .order('is_read', { ascending: true })
       .order('created_at', { ascending: false })
       .limit(20);

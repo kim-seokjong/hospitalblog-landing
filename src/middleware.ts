@@ -12,6 +12,7 @@ import {
   INTERNAL_OPT_PARAM,
   resolveInternalOptAction,
 } from '@/content/lib/internal-traffic';
+import { isRetiredApi } from '@/dev/lib/retired-api';
 
 /**
  * 내부 트래픽 표시 쿠키 옵트인/해제 (?dp_internal=1 / =0) — 표시 후 파라미터를 떼고
@@ -79,6 +80,10 @@ export async function middleware(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set(CLINIC_SITE_REQUEST_HEADER, '1');
     return NextResponse.next({ request: { headers } });
+  }
+
+  if (isRetiredApi(request.nextUrl.pathname)) {
+    return NextResponse.json({ error: '더 이상 제공하지 않는 기능입니다.' }, { status: 410 });
   }
 
   /**

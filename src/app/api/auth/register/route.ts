@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRegistrationNonce } from '@/hr/lib/registration-nonce';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { suggestClinicProfile } from '@/content/lib/clinic-profile';
 import { applyReturningUserFreeBenefitPolicy } from '@/payment/lib/free-benefit';
 import { recordFunnelEvent } from '@/dev/lib/funnel-server';
 import { ANON_ID_COOKIE, isValidAnonId } from '@/content/lib/funnel-events';
@@ -91,25 +90,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '필수 항목이 누락되었습니다.' }, { status: 400 });
     }
 
-    // 가입 시점에 병원 소개문·키워드를 자동 생성한다(기존 회원의 "강점 자동생성"과 동일 결과).
-    // best-effort: 생성 실패·타임아웃은 가입 흐름을 절대 막지 않도록 try/catch 로 격리한다.
-    let hospitalDesc = '';
-    let hospitalKeywords: string[] = [];
-    try {
-      const s = await suggestClinicProfile({ hospitalName, specialty: hospitalType });
-      hospitalDesc = s.hospital_desc || '';
-      hospitalKeywords = Array.isArray(s.keywords) ? s.keywords : [];
-    } catch (suggestEx) {
-      // graceful: 생성 실패해도 가입은 계속 진행한다.
-      console.error(
-        'register profile-suggest 실패 — 가입은 계속 진행:',
-        userId,
-        suggestEx instanceof Error ? suggestEx.message : String(suggestEx),
-      );
-    }
-
-    // 생성 값은 있을 때만 upsert 에 포함(빈값이면 기존 컬럼 기본값 유지).
-    const profileRow: Record<string, unknown> = {
+    const profileRow = {
       id: userId,
       full_name: fullName,
       phone,
@@ -118,12 +99,6 @@ export async function POST(req: NextRequest) {
       position,
       hospital_type: hospitalType,
     };
-    if (hospitalDesc) {
-      profileRow.hospital_desc = hospitalDesc;
-    }
-    if (hospitalKeywords.length > 0) {
-      profileRow.hospital_keywords = hospitalKeywords;
-    }
 
     const { error } = await supabaseAdmin
       .from('profiles')
