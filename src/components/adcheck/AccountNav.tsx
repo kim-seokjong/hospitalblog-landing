@@ -15,6 +15,7 @@ export default function AccountNav({ clinicName = '' }: { clinicName?: string })
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [signedIn, setSignedIn] = useState(false);
+  const [admin, setAdmin] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup' | null>(null);
 
   useEffect(() => {
@@ -23,7 +24,17 @@ export default function AccountNav({ clinicName = '' }: { clinicName?: string })
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  if (signedIn && !mode) return <><Link className="keep" href="/check">우리 병원 글 보기</Link><LogoutButton /></>;
+  useEffect(() => {
+    if (!signedIn) { setAdmin(false); return; }
+    let live = true;
+    fetch('/api/auth/is-admin', { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((j: { admin?: boolean }) => { if (live) setAdmin(j.admin === true); })
+      .catch((e: unknown) => console.error('[메뉴] 관리자 여부 확인 실패:', e));
+    return () => { live = false; };
+  }, [signedIn]);
+
+  if (signedIn && !mode) return <>{admin && <Link className="keep" href="/admin">관리자</Link>}<Link className="keep" href="/check">{admin ? <><span className={s.wide}>우리 병원 </span>글 보기</> : '우리 병원 글 보기'}</Link><LogoutButton /></>;
   return (
     <>
       <button type="button" className={s.loginBtn} onClick={() => setMode('login')}>로그인</button>

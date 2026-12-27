@@ -137,7 +137,7 @@ function PostItem({ post, onAction }: { post: PostView; onAction: (id: string, b
   );
 }
 
-export default function MemberCheck() {
+export default function MemberCheck({ initialAdmin = false }: { initialAdmin?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<Overview | null>(null);
   const [gate, setGate] = useState<'login' | 'plan' | null>(null);
@@ -213,7 +213,7 @@ export default function MemberCheck() {
           onSuccess={(mode) => { if (mode === 'signup') router.push('/pricing'); else void refresh(); }}
         /></div>
       )}
-      <MemberShell page="check" admin={data?.admin ?? false} signedIn={gate !== 'login'}>
+      <MemberShell page="check" admin={data?.admin ?? initialAdmin} signedIn={gate !== 'login'}>
         <h1 className={s.title}>우리 병원 글 점검</h1>
         {gate !== 'login' && <MemberNotices />}
         {error && <p className={s.err} role="alert">{error}</p>}

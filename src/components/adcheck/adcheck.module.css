@@ -160,3 +160,13 @@
 .price .two>div:last-child{border-left:0;padding-left:0}
 .b .pane{grid-template-columns:1fr}
 .qa{grid-template-columns:1fr;gap:18px}}
+
+/* 처벌 사례 */
+.casesTop{padding:84px 0 64px}
+.case{display:grid;grid-template-columns:300px 1fr;gap:48px;border-top:1px solid var(--ink);padding:40px 0 48px}
+.page .case h2{font-size:27px}
+.sum{color:var(--sub)}.sum strong{display:block;font-family:var(--f-title),serif;font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1.2;color:var(--red);margin-bottom:8px}
+@media(max-width:820px){.casesTop{padding:44px 0 36px}.case{grid-template-columns:1fr;gap:18px;padding:28px 0 34px}.page .case h2{font-size:22px}.sum strong{font-size:36px}.note{padding-top:30px;padding-bottom:40px}}
+.lookAt{background:var(--desk);padding:16px 20px;margin-top:22px;max-width:760px}.lookAt b{display:block;font-size:15px}
+.nav a,.nav button{white-space:nowrap}
+.casesLink{display:inline-block;margin-top:22px;text-decoration:none}

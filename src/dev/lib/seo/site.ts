@@ -48,6 +48,7 @@ export const PUBLIC_PATHS = [
   '/',
   '/clinic-check',
   '/pricing',
+  '/cases',
   '/terms',
   '/privacy',
   '/refund',

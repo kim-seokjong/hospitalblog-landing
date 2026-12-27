@@ -54,6 +54,7 @@ export default function LandingPage() {
       </Suspense>
       <div className={`${s.page} ${s.home} ${fontVars}`}>
         <SiteHeader>
+          <Link href="/cases">처벌 사례</Link>
           <a href="#price">요금</a>
           <AccountNav clinicName={clinicName} />
         </SiteHeader>
@@ -79,6 +80,8 @@ export default function LandingPage() {
                 <tbody>{KINDS.map(([kind, item]) => <tr key={kind}><th scope="row">{kind}</th><td className={s.found}>{item}</td></tr>)}</tbody>
               </table>
               <p className={s.source}>한 광고에 문제가 여러 개인 경우 각각 셌습니다. 출처 {SOURCES.map(([label, url], i) => <span key={url}>{i > 0 && ', '}<a href={url} target="_blank" rel="noopener noreferrer">{label}</a></span>)}</p>
+              <p className={s.para}>글은 직원이나 업체가 올렸는데 벌금은 원장님도 낸 사건이 여럿 있습니다.</p>
+              <Link className={`${s.loginBtn} ${s.casesLink}`} href="/cases">원장님들이 처벌받은 사례 보기</Link>
             </div>
           </section>
           <Image className={s.morning} src="/adcheck-morning.jpg" alt="" width={1536} height={1024} sizes="100vw" />
