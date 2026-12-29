@@ -178,3 +178,9 @@
 .lookTag{font-size:15px;font-weight:600;color:var(--sub)}.chan li .lookTag{margin-top:0}.chan li .lookTag+.quote{margin-top:4px}
 .chan .lawline{margin-top:2px;color:var(--sub);font-size:15px}
 .rest{margin-top:34px;border-top:1px solid var(--line);padding-top:18px}.rest summary{cursor:pointer;font-weight:600}.rest .pagehead{margin-top:18px}.rest:first-child{margin-top:0;border-top:0;padding-top:0}
+
+/* 대행사 문의 */
+.agencyForm{display:grid;gap:20px}.agencyForm>label{display:grid;gap:8px;font-weight:600}.agencyForm fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 26px}.agencyForm legend{font-weight:600;margin-bottom:8px}
+.agencyForm fieldset label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}.agencyForm input[type=radio]{width:19px;height:19px;accent-color:var(--pen)}
+.agencyForm .source,.agencyForm .err{margin:0}.agencyForm .err:empty{display:none}.agencyForm .btn{justify-self:start;font-size:18px;padding:17px 30px}
+.two .agencyDone{margin-top:0;background:var(--desk);padding:24px 28px;color:var(--ink)}

@@ -14,7 +14,7 @@ import { PRICING_FAQS } from '@/payment/lib/pricingFaq'
 export const metadata: Metadata = {
   title: '요금',
   description:
-    '닥터포스트 의료광고 문구 검수는 월 49,000원 하나입니다. 글 붙여넣기 검사, 이미 올린 블로그·홈페이지 글 검사, 새 글 알림이 모두 들어 있습니다.',
+    '닥터포스트 의료광고 문구 검수는 병원 한 곳에 월 49,000원입니다. 글 붙여넣기 검사, 이미 올린 블로그·홈페이지 글 검사, 새 글 알림이 모두 들어 있습니다.',
 }
 
 export default function PricingPage() {

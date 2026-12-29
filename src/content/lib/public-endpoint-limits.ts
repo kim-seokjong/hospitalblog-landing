@@ -85,6 +85,12 @@ export function readClinicLookupLimits(env: NodeJS.ProcessEnv = process.env): Bl
 
 const ebookLeadStore = new Map<string, number>();
 const clinicLookupStore = new Map<string, number>();
+const agencyLeadStore = new Map<string, number>();
+
+/** 대행사 문의 — 전자책 리드와 같은 한도를 따로 센다. */
+export function consumeAgencyLeadQuota(ip: string, now?: number): RateLimitDecision {
+  return consumeBlogCheckQuota(agencyLeadStore, { ip, now, limits: readEbookLeadLimits() });
+}
 
 export function consumeEbookLeadQuota(ip: string, now?: number): RateLimitDecision {
   return consumeBlogCheckQuota(ebookLeadStore, { ip, now, limits: readEbookLeadLimits() });
@@ -112,4 +118,5 @@ export function publicLimitMessage(reason: 'ip_limit' | 'global_limit' | 'user_l
 export function __resetPublicEndpointLimits(): void {
   ebookLeadStore.clear();
   clinicLookupStore.clear();
+  agencyLeadStore.clear();
 }

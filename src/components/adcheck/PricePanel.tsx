@@ -41,7 +41,7 @@ export default function PricePanel() {
       <section className={`${s.b} ${s.price} ${s.pricePage}`}>
         <div className={`${s.w} ${s.two}`}>
           <div>
-            <h1>요금은 하나입니다</h1>
+            <h1>병원 요금은 하나입니다</h1>
             <div className={s.won} style={{ marginTop: 24 }}>{plan.price.toLocaleString('ko-KR')}<small>원 / 월</small></div>
             <p>부가세 포함 금액입니다. 매달 같은 날 자동으로 결제되고, 언제든 해지할 수 있습니다. 결제 7일 전에 메일로 먼저 알려드립니다.</p>
             <label className={s.agree}>
@@ -61,6 +61,7 @@ export default function PricePanel() {
                 <button type="button" className={s.btn} style={{ marginTop: 0 }} onClick={() => setShowAuth(true)}>우리 병원 등록하기</button>
               )}
             </div>
+            <p className={s.source}>병원 여러 곳을 맡고 계신 대행사는 <Link href="/agency">대행사 이용 안내</Link>를 봐 주세요.</p>
           </div>
           <ul>{plan.features.map((f) => <li key={f}>{f}</li>)}</ul>
         </div>

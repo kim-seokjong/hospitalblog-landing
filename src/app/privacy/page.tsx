@@ -17,7 +17,7 @@ export default function PrivacyPage() {
             ← 홈으로
           </Link>
           <h1 className="text-3xl font-bold text-[#202020] mb-3">개인정보처리방침</h1>
-          <p className="text-sm text-[#5b6573]">시행일: 2026년 5월 2일 &nbsp;|&nbsp; 최종 수정: 2026년 12월 27일</p>
+          <p className="text-sm text-[#5b6573]">시행일: 2026년 5월 2일 &nbsp;|&nbsp; 최종 수정: 2026년 12월 29일</p>
         </div>
 
         <div className="space-y-10 text-sm leading-relaxed">
@@ -64,6 +64,12 @@ export default function PrivacyPage() {
                   <li>가입 전 체험 횟수 확인을 위한 IP 주소의 암호화 값(이틀 뒤 순차 삭제)</li>
                 </ul>
               </div>
+              <div>
+                <p className="font-medium text-[#202020] mb-2">대행사 문의 시</p>
+                <ul className="list-disc list-inside space-y-1 text-[#4a4f55] ml-2">
+                  <li>업체 이름, 이메일 주소, 맡고 있는 병원 수</li>
+                </ul>
+              </div>
             </div>
           </section>
 
@@ -102,6 +108,7 @@ export default function PrivacyPage() {
                     ['대금결제 및 재화 등의 공급에 관한 기록', '5년 (전자상거래법 시행령 제6조)'],
                     ['소비자 불만 또는 분쟁처리에 관한 기록', '3년 (전자상거래법 시행령 제6조)'],
                     ['표시·광고에 관한 기록', '6개월 (전자상거래법 시행령 제6조)'],
+                    ['대행사 문의 내용', '문의일부터 1년'],
                     ['접속 로그', '3개월'],
                     ['업로드 이미지·영상 자산', '회원 탈퇴 또는 이용자 삭제 시 즉시 삭제'],
                   ].map(([item, period]) => (
@@ -166,7 +173,7 @@ export default function PrivacyPage() {
                 <li><span className="text-[#202020]">이전받는 자:</span> Anthropic, OpenAI, Supabase, Vercel 등</li>
                 <li><span className="text-[#202020]">이전되는 국가:</span> 미국 등</li>
                 <li><span className="text-[#202020]">이전 일시 및 방법:</span> 서비스 이용 시 정보통신망을 통한 전송</li>
-                <li><span className="text-[#202020]">이전 항목:</span> 회원 정보, 이용자가 검사한 글과 검사 결과</li>
+                <li><span className="text-[#202020]">이전 항목:</span> 회원 정보, 대행사 문의 내용, 이용자가 검사한 글과 검사 결과</li>
                 <li><span className="text-[#202020]">이전 목적:</span> 문구 검수 및 호스팅</li>
                 <li><span className="text-[#202020]">보유·이용 기간:</span> 처리 완료 후 즉시 파기 또는 위탁계약 종료 시까지</li>
               </ul>
@@ -252,7 +259,7 @@ export default function PrivacyPage() {
           </section>
 
           <p className="text-xs text-[#5b6573] pt-6 border-t border-[#b4bfce]">
-            본 방침은 2026년 5월 2일부터 적용됩니다. (최종 수정: 2026년 12월 27일)
+            본 방침은 2026년 5월 2일부터 적용됩니다. (최종 수정: 2026년 12월 29일)
           </p>
         </div>
       </div>

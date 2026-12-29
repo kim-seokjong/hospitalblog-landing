@@ -32,6 +32,7 @@ export function SiteFooter() {
           <Link href="/privacy">개인정보처리방침</Link>
           <Link href="/refund">환불·해지정책</Link>
           <Link href="/cases">의료광고 처벌 사례</Link>
+          <Link href="/agency">대행사 이용 안내</Link>
           <Link href="/clinic-check">병원 온라인 노출 진단</Link>
         </p>
       </div>

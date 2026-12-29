@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { AGENCY_KEEP_DAYS, AGENCY_SOURCE } from '@/content/lib/adcheck/agency-lead';
 import { alertMail } from '@/content/lib/adcheck/mail';
 import { activeFindings, watchUser } from '@/content/lib/adcheck/scan-service';
 import type { PostRow } from '@/content/lib/adcheck/store';
@@ -55,12 +56,21 @@ async function notify(db: SupabaseClient, userId: string, email: string): Promis
   return posts.length > 0;
 }
 
+/** 개인정보처리방침에 적은 대로 1년 지난 대행사 문의를 지운다. 실패해도 회원 글 확인은 계속한다. */
+async function dropOldAgencyLeads(db: SupabaseClient): Promise<boolean> {
+  const before = new Date(Date.now() - AGENCY_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { error } = await db.from('ebook_leads').delete().like('source', `${AGENCY_SOURCE}:%`).lt('created_at', before);
+  if (error) console.error('[adcheck-watch] 지난 문의 삭제 실패:', error.message);
+  return !error;
+}
+
 export async function GET(req: NextRequest) {
   if (!isAuthorizedCron(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const deadline = Date.now() + BUDGET_MS;
   const tally = { watched: 0, mailed: 0, failed: 0, left: 0 };
   try {
     const db = createAdminClient();
+    if (!(await dropOldAgencyLeads(db))) tally.failed += 1;
     const store = createSupabaseStore(db);
     for (const { id: userId, email } of await readMembers(db)) {
       if (Date.now() >= deadline) {
