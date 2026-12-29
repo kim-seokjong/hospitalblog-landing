@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { checkCompliance } from '../medical-compliance.ts';
 import { classifyComplianceRisk } from '../clinic-diagnosis/compliance-scan.ts';
+import { announcesOffer, judge, type Around } from './context.ts';
 import { reasonKeyOf, reasonText, type ReasonKey } from './reasons.ts';
 import { ruleRewrite } from './rule-rewrite.ts';
 import { normalizeText, splitSentences } from './sentences.ts';
@@ -24,7 +25,7 @@ const EVERYDAY_USE: readonly RegExp[] = [
   /유일한\s*(?:기준|방법|원인|이유)[^.!?]{0,6}(?:아니|아닙|어렵)/,
   /평생\s*[^.!?,]{0,14}(?:것|기구|시술|수술|보형물)[은는이가도]?\s*아닙니다/,
   /전후\s*사진[이은]?\s*아닙니다/,
-  /제일\s*먼저|제일\s*(?:아프|힘들|불편|걱정)/,
+  /제일\s*먼저|제일\s*(?:아프|힘들|불편|걱정|무서|앞)/,
   // 검색 칸의 이름이다. 「이벤트·시술 검색」
   /^\s*(?:시술\s*[·/&,|]\s*)?이벤트\s*(?:[·/&,|]\s*시술\s*)?검색\s*$/,
 ];
@@ -60,18 +61,27 @@ export function phraseIn(sentence: string, word: string): string | null {
   return new RegExp(loose, 'i').exec(sentence)?.[0] ?? null;
 }
 
-function signalsOf(sentence: string): readonly Signal[] {
+type Context = Pick<Around, 'next' | 'hasOffer'>;
+
+/** 앞뒤 문맥을 보고 등급을 정한다. 주장이 아니면 null. */
+function levelInContext(
+  sentence: string, context: Context, phrase: string | null, key: ReasonKey, level: FindingLevel,
+): FindingLevel | null {
+  const verdict = judge({ sentence, phrase, key, ...context });
+  if (verdict === 'clear') return null;
+  return verdict === 'look' ? 'look' : level;
+}
+
+function signalsOf(sentence: string, context: Context): readonly Signal[] {
   const { violations, warnings } = checkCompliance(sentence);
-  const fromViolations = violations.map((v): Signal => {
+  const fromViolations = violations.flatMap((v): Signal[] => {
     const phrase = phraseIn(sentence, v.word);
     const reason = classifyComplianceRisk(`${v.rule} ${v.word}`, sentence, v.word).demoted;
     const demoted = reason === 'third_party' && SHOWS_REVIEWS.test(sentence) ? null : reason;
     const everyday = isEverydayUse(sentence, phrase);
-    return {
-      level: demoted || everyday ? 'look' : levelOf(v.severity),
-      phrase,
-      key: reasonKeyOf(`${v.rule} ${v.word}`),
-    };
+    const key = reasonKeyOf(`${v.rule} ${v.word}`);
+    const level = levelInContext(sentence, context, phrase, key, demoted || everyday ? 'look' : levelOf(v.severity));
+    return level ? [{ level, phrase, key }] : [];
   });
   const fromWarnings = warnings.map((w): Signal => ({ level: 'look', phrase: null, key: reasonKeyOf(w) }));
   return [...fromViolations, ...fromWarnings];
@@ -110,12 +120,26 @@ export function sortFindings(findings: readonly Finding[]): readonly Finding[] {
   return [...findings].sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
 }
 
+/** 문장마다 바로 다음 문장. 같은 문장이 여러 번 나오고 뒤가 서로 다르면 어느 쪽도 믿지 않는다. */
+function nextSentences(all: readonly string[]): ReadonlyMap<string, string | null> {
+  const nexts = new Map<string, string | null>();
+  all.forEach((sentence, i) => {
+    const next = all[i + 1] ?? null;
+    nexts.set(sentence, nexts.has(sentence) && nexts.get(sentence) !== next ? null : next);
+  });
+  return nexts;
+}
+
 /** 규칙만으로 검사한다. 결과는 급한 순서. */
 export function inspectText(raw: string): InspectResult {
-  const sentences = [...new Set(splitSentences(raw))];
+  const all = splitSentences(raw);
+  const sentences = [...new Set(all)];
   const bySentence = new Map<string, readonly Signal[]>();
+  const nexts = nextSentences(all);
+  const hasOffer = announcesOffer(sentences);
+  const contextOf = (sentence: string): Context => ({ next: nexts.get(sentence) ?? null, hasOffer });
   for (const sentence of sentences) {
-    const signals = signalsOf(sentence);
+    const signals = signalsOf(sentence, contextOf(sentence));
     if (signals.length > 0) bySentence.set(sentence, signals);
   }
 
@@ -128,10 +152,10 @@ export function inspectText(raw: string): InspectResult {
     const near = sentences.find((s) => phraseIn(s, phrase));
     const sentence = near ?? whole.slice(v.index, v.index + 120).replace(/\s+/g, ' ').trim();
     if (!sentence) continue;
-    const signal: Signal = {
-      level: levelOf(v.severity), phrase: phraseIn(sentence, phrase), key: reasonKeyOf(`${v.rule} ${v.word}`),
-    };
-    bySentence.set(sentence, [...(bySentence.get(sentence) ?? []), signal]);
+    const inSentence = phraseIn(sentence, phrase);
+    const key = reasonKeyOf(`${v.rule} ${v.word}`);
+    const level = levelInContext(sentence, contextOf(sentence), inSentence, key, levelOf(v.severity));
+    if (level) bySentence.set(sentence, [...(bySentence.get(sentence) ?? []), { level, phrase: inSentence, key }]);
   }
 
   const findings = [...bySentence].map(([sentence, signals]) => toFinding(sentence, signals));
