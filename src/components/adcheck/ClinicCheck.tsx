@@ -12,9 +12,9 @@ import s from './adcheck.module.css';
 
 type Step = 'idle' | 'finding' | 'reading';
 
-/** 서버가 답을 못 주고 끊긴 채로 끝없이 기다리지 않는다(서버 제한 120초). */
+/** 서버가 답을 못 주고 끊긴 채로 끝없이 기다리지 않는다(서버 제한 200초). */
 const FIND_LIMIT_MS = 65_000;
-const READ_LIMIT_MS = 130_000;
+const READ_LIMIT_MS = 210_000;
 /** 연결이 끊겼거나 서버가 시간을 넘긴 때. 같은 병원을 다시 부르면 이어진다. */
 const LOST = new Set([0, 502, 504]);
 
@@ -188,7 +188,7 @@ export default function ClinicCheck({ initialName }: { initialName: string }) {
           </form>
           {step === 'reading' && <p className={s.clock} aria-hidden="true">{seconds}초째 읽는 중</p>}
           <div aria-live="polite">
-            {step === 'reading' && <p className={s.state}>{picked}의 플레이스, 홈페이지, 블로그를 찾아 글 본문까지 읽고 있습니다. 1분 가까이 걸릴 수 있습니다. 다른 창을 보고 오셔도 됩니다.</p>}
+            {step === 'reading' && <p className={s.state}>{picked}의 플레이스, 홈페이지, 블로그를 찾아 글 본문까지 읽고 있습니다. 앞뒤 뜻까지 따져 보느라 2분 넘게 걸릴 수 있습니다. 다른 창을 보고 오셔도 됩니다.</p>}
             {error && <p className={s.err} role="alert">{error}</p>}
             {used && !busy && <Link className={s.btn} style={{ marginTop: 14 }} href={`/pricing${picked ? `?clinic=${encodeURIComponent(picked)}` : ''}`}>우리 병원 등록하기</Link>}
             {found && !busy && <p className={s.state}>{found.message}</p>}

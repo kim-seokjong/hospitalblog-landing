@@ -42,6 +42,11 @@ test('AI가 찾은 문장은 글에 남아 있으면 다음 검사에서도 남�
   assert.ok(again.next.findings.some((f) => f.id === 'x')); assert.equal(again.out.fixed, 0);
   assert.ok(!(await read(next, '저희는 대구 최고의 치과입니다.')).next.findings.some((f) => f.id === 'x'));
 });
+test('글이 바뀐 뒤 AI가 풀어 준 문장은 되살리지 않고, 고침으로도 세지 않는다', async () => {
+  const { next } = await read(post(), BAD);
+  const again = await read(next, `${BAD} 주차가 됩니다.`, { improve: async () => ({ findings: [], aiDone: true }) });
+  assert.equal(again.next.findings.length, 0); assert.equal(again.out.fixed, 0);
+});
 test('문제없음 처리한 문장만 남으면 clean 이고 고침으로 세지 않는다', async () => {
   const { next } = await read(post(), BAD);
   const p = { ...next, dismissed: [next.findings[0].id] };

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readJson, requireAdcheckMember, serverError } from '@/content/lib/adcheck/access';
-import { improveWithAi } from '@/content/lib/adcheck/ai-rewrite';
+import { reviewWithAi } from '@/content/lib/adcheck/ai-read';
 import { inspectText } from '@/content/lib/adcheck/inspect';
 import { createSupabaseStore } from '@/content/lib/adcheck/supabase-store';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 90;
+export const maxDuration = 150;
 
 const MEMBER_TEXT_MAX = 20_000;
 const MEMBER_DAILY = 100;
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     const used = await createSupabaseStore(access.member.db).bump(access.member.userId, 'paste', 1);
     if (used > MEMBER_DAILY) return NextResponse.json({ error: '오늘 검사 횟수를 모두 쓰셨습니다. 내일 다시 이용해 주세요.' }, { status: 429 });
     const ruled = inspectText(text);
-    const { findings } = await improveWithAi(text, ruled.findings);
+    const { findings } = await reviewWithAi(text, ruled.findings);
     return NextResponse.json({ sentenceCount: ruled.sentenceCount, findings });
   } catch (error) {
     return serverError('글 검수', error);

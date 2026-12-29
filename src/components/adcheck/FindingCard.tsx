@@ -33,7 +33,7 @@ export default function FindingCard({ finding, no, onDismiss }: FindingCardProps
   return (
     <div className={s.fix}>
       <div className={look ? s.look : s.why}>
-        {no ? `${no}. ` : ''}{finding.reasons.join(', ')}
+        {no ? `${no}. ` : ''}{finding.why ?? finding.reasons.join(', ')}
       </div>
       {look ? (
         <div className={s.plain}>{finding.sentence}<br />쓰임에 따라 괜찮을 수 있는 문장입니다. 한 번 확인해 주세요.</div>

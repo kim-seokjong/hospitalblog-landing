@@ -88,6 +88,7 @@ function Channel({ c }: { c: ClinicChannelView }) {
       <div>
         <h3>{LABEL[c.channel]}</h3>
         <p>{readText(c)}</p>
+        {(c.aiPages ?? 0) > 0 && <p>{c.channel === 'place' ? '낱말만 보지 않고 글 전체의 뜻을 따져 골랐습니다.' : `그중 ${num(c.aiPages ?? 0)}${c.channel === 'website' ? '쪽' : '편'}은 낱말만 보지 않고 글 전체의 뜻을 따져 골랐습니다.`}</p>}
         {c.unreadPages > 0 && <p>{num(c.unreadPages)}{c.channel === 'website' ? '쪽' : '편'}은 열어 봤지만 글자를 읽지 못했습니다. 글이 그림으로 들어가 있으면 읽지 못합니다.</p>}
         {c.guessed && <p>네이버에서 병원 이름과 지역으로 찾은 블로그입니다. 원장님 블로그가 아니면 이 부분은 빼고 봐 주세요.</p>}
         {c.unreadUrls.length > 0 && <p>블로그 한 곳은 글을 읽지 못했습니다.</p>}

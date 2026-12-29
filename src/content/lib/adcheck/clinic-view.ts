@@ -40,6 +40,8 @@ export interface ClinicChannelView {
   readonly pages: number;
   readonly badPages: number;
   readonly unreadPages: number;
+  /** AI 가 글 전체를 읽고 판단한 글 수. 예전에 저장된 결과에는 없다. */
+  readonly aiPages?: number;
   readonly total: number;
   /** 걸린 이유별 개수. 많은 것부터. */
   readonly kinds: readonly { readonly name: string; readonly count: number }[];
@@ -110,8 +112,9 @@ function pageViews(pages: readonly ClinicPage[], sample: Finding | null): readon
         id: f.id,
         sentence: clip(f.sentence, f.phrases[0]),
         phrases: f.phrases,
-        reasons: f.reasons,
-        law: lawOfReason(f.reasons[0] ?? ''),
+        reasons: f.why ? [f.why] : f.reasons,
+        // 괜찮을 수도 있는 문장에 조항을 붙이면 걸린 것처럼 읽힌다.
+        law: needsFix(f) ? lawOfReason(f.reasons[0] ?? '') : null,
         urgent: f.level === 'urgent',
         look: !needsFix(f),
         same,
@@ -137,6 +140,7 @@ export function buildReport(
       pages: scan.pages.length,
       badPages: scan.pages.filter((p) => p.findings.some(needsFix)).length,
       unreadPages: scan.unreadPages ?? 0,
+      aiPages: scan.pages.filter((p) => p.aiRead).length,
       total: all.length,
       guessed: scan.guessed ?? false,
       unreadUrls: scan.unreadUrls ?? [],

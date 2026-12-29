@@ -11,6 +11,8 @@ export interface Finding {
   /** 문장 안에서 밑줄 그을 말. 위치를 모르면 빈 배열. */
   readonly phrases: readonly string[];
   readonly reasons: readonly string[];
+  /** AI 가 이 문장을 앞뒤와 함께 읽고 쓴 이유. 있으면 화면에는 정해 둔 이유 대신 이것을 보여 준다. */
+  readonly why?: string;
   /** 바꿔 넣을 문장. null 이면 빼는 것을 권한다. */
   readonly suggestion: string | null;
   readonly by: 'rule' | 'ai';

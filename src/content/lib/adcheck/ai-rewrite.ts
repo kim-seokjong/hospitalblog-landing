@@ -110,10 +110,10 @@ export interface AiOutcome {
   readonly aiDone: boolean;
 }
 
-type CreateMessage = (body: Record<string, unknown>, options: { timeout: number; maxRetries: number }) =>
+export type CreateMessage = (body: Record<string, unknown>, options: { timeout: number; maxRetries: number }) =>
   Promise<Pick<Anthropic.Message, 'content'> & { stop_reason: string | null }>;
 
-async function defaultCreate(): Promise<CreateMessage> {
+export async function defaultCreate(): Promise<CreateMessage> {
   const { getAnthropicClient } = await import('../anthropic.ts');
   const client = getAnthropicClient();
   return (body, options) =>

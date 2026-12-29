@@ -90,6 +90,10 @@ export function reasonKeyOf(signal: string): ReasonKey {
   return RULES.find(([pattern]) => pattern.test(signal ?? ''))?.[1] ?? 'other';
 }
 
+export function isReasonKey(value: unknown): value is ReasonKey {
+  return typeof value === 'string' && Object.hasOwn(REASON_TEXT, value);
+}
+
 export function reasonText(key: ReasonKey): string {
   return REASON_TEXT[key];
 }

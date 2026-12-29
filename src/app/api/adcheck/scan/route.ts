@@ -4,7 +4,7 @@ import { scanBatch } from '@/content/lib/adcheck/scan-service';
 import { createSupabaseStore } from '@/content/lib/adcheck/supabase-store';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 200;
 
 /** 기다리는 글을 한 묶음 검사한다. 화면이 processed 가 0 이 될 때까지 되풀이해 부른다. */
 export async function POST() {

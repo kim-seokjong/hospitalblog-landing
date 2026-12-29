@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { improveWithAi, type AiOutcome } from './ai-rewrite.ts';
+import { reviewWithAi } from './ai-read.ts';
+import type { AiOutcome } from './ai-rewrite.ts';
 import { fetchPostText, listPosts, type ListResult, type PostText } from './fetch-post.ts';
 import { inspectText, sortFindings } from './inspect.ts';
 import { normalizeText } from './sentences.ts';
@@ -83,15 +84,19 @@ export async function inspectPost(post: PostRow, kind: SourceRow['kind'], deps: 
   const skipAi = same && post.ai_done;
   const improved = skipAi
     ? { findings: carried, aiDone: true }
-    : await (deps.improve ?? improveWithAi)(text, carried);
-  // 문장이 그대로면 전에 보여 준 판정과 고친 문장을 유지한다. 새로 찾은 것만 더한다.
-  const findings = wasRead && post.ai_done ? carryOver(text, improved.findings, post.findings) : improved.findings;
+    : await (deps.improve ?? reviewWithAi)(text, carried);
+  // 문장이 그대로면 전에 보여 준 판정과 고친 문장을 유지한다. 글이 바뀌어 AI 가 풀어 준 문장까지 되살리지는 않는다.
+  const judged = new Map(improved.findings.map((f) => [f.id, needsFix(f)]));
+  const standing = post.findings.filter((f) => judged.has(f.id) && (judged.get(f.id) || !needsFix(f)));
+  const findings = wasRead && post.ai_done ? carryOver(text, improved.findings, standing) : improved.findings;
 
   const active = activeFindings(findings, post.dismissed);
   const known = new Set(post.findings.map((f) => f.id));
   const present = new Set(findings.map((f) => f.id));
   const added = active.filter((f) => !known.has(f.id)).length;
-  const fixed = activeFindings(post.findings, post.dismissed).filter((f) => !present.has(f.id)).length;
+  // 판단이 바뀌어 빠진 문장은 원장이 고친 것이 아니다.
+  const flat = normalizeText(text).replace(/\s+/g, ' ');
+  const fixed = activeFindings(post.findings, post.dismissed).filter((f) => !present.has(f.id) && !flat.includes(f.sentence)).length;
   const isNewsworthy = added > 0 && (post.watch_new || wasRead);
   return {
     patch: {

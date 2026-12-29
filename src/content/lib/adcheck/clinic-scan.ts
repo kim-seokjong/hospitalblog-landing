@@ -32,6 +32,8 @@ export interface ClinicPage {
   readonly sentences?: number;
   /** 앞에서 읽은 글과 똑같아 다시 세지 않은 고칠 문장 수. */
   readonly repeated?: number;
+  /** AI 가 글 전체를 읽고 판단했다. */
+  readonly aiRead?: boolean;
 }
 
 export interface ChannelScan {

@@ -14,8 +14,8 @@ import { isActivePlan } from '@/payment/lib/plans';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-// 마지막 회원의 목록 읽기(최대 50초쯤)와 글 한 묶음(최대 70초쯤)이 끝날 시간을 남긴다.
-const BUDGET_MS = 170_000;
+// 마지막 회원의 목록 읽기(최대 50초쯤)와 글 한 묶음(최대 140초쯤)이 끝날 시간을 남긴다.
+const BUDGET_MS = 100_000;
 const PER_USER_MS = 60_000;
 
 async function readMembers(db: SupabaseClient): Promise<readonly MemberProfile[]> {

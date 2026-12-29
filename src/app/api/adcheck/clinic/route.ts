@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/dev/lib/supabase/server';
 import { readJson, serverError } from '@/content/lib/adcheck/access';
 import { improveWithAi } from '@/content/lib/adcheck/ai-rewrite';
+import { readScans } from '@/content/lib/adcheck/ai-scan';
 import { freeUse, readVisitor, saveClinicLead } from '@/content/lib/adcheck/clinic-lead';
 import { samplePage, scanClinic, type ClinicScanDeps } from '@/content/lib/adcheck/clinic-scan';
 import { buildReport, type ClinicReport } from '@/content/lib/adcheck/clinic-view';
@@ -16,11 +17,13 @@ import type { ClinicCandidate } from '@/content/lib/clinic-diagnosis/types';
 import { cacheGet, cacheSet } from '@/content/lib/scoreboard/cache';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 200;
 
 const CACHE_MS = 24 * 60 * 60 * 1000;
-/** 읽는 데 이보다 오래 걸렸으면 문장 다듬기는 건너뛰고 규칙으로 고친 문장을 쓴다. */
-const SLOW_MS = 50_000;
+/** AI 가 글을 읽는 일은 시작하고 이때까지만 한다. */
+const AI_UNTIL_MS = 125_000;
+/** 이보다 오래 걸렸으면 문장 다듬기는 건너뛰고 규칙으로 고친 문장을 쓴다. */
+const SLOW_MS = 135_000;
 const USED_TEXT = {
   spent_visitor: '무료 검수는 한 번입니다. 계속 보시려면 병원을 등록해 주세요.',
   spent_clinic: '이 병원은 무료 검수를 이미 받았습니다. 지금 올라가 있는 글을 다시 보시려면 병원을 등록해 주세요.',
@@ -58,12 +61,13 @@ async function sampleFix(scans: Awaited<ReturnType<typeof scanClinic>>, inTime: 
   if (!page || !target) return null;
   if (!inTime) return target;
   const { findings } = await improveWithAi(page.text, [target]);
-  return findings.find((f) => f.id === target.id) ?? target;
+  // 고칠 문장인지는 앞에서 정했다. 바꿔 쓸 문장만 가져온다.
+  return { ...target, suggestion: findings.find((f) => f.id === target.id)?.suggestion ?? target.suggestion };
 }
 
 async function run(clinic: ClinicCandidate): Promise<Saved> {
   const started = Date.now();
-  const scans = await scanClinic(clinic, deps);
+  const scans = await readScans(await scanClinic(clinic, deps), started + AI_UNTIL_MS);
   const report = buildReport({ name: clinic.name, address: clinic.roadAddress || clinic.lotAddress }, scans, await sampleFix(scans, Date.now() - started < SLOW_MS));
   const urlOf = (channel: string) => scans.find((s) => s.channel === channel)?.url ?? null;
   return { clinic, report, found: { blogId: urlOf('naver_blog')?.split('/').pop() ?? null, siteUrl: urlOf('website') } };
