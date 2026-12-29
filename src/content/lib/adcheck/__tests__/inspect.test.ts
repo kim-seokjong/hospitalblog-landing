@@ -68,3 +68,16 @@ test('단정하지 않는 말은 고칠 문장이 아니라 확인만으로 둔�
   for (const text of ['시술 뒤 통증이 전혀 없다.', '무조건 좋아집니다.', '대구에서 유일한 방법입니다.', '평생 유지되는 시술입니다.', '수술 전후 사진을 확인하세요.', '염증이 없다고 보장합니다.'])
     assert.ok(inspectText(text).findings.some((f) => f.level !== 'look'), text);
 });
+
+test('후기를 보러 오라는 말은 고칠 문장이고, 후기를 믿지 말라는 말은 확인만이다', () => {
+  for (const text of ['만족후기를 리얼셀카리뷰에서 만나보세요', '시술 후기를 블로그에서 확인하세요'])
+    assert.ok(inspectText(text).findings.some((f) => f.level === 'fix'), text);
+  assert.ok(inspectText('블로그에서 본 후기만 믿고 결정하지 마세요').findings.every((f) => f.level === 'look'));
+});
+
+test('이벤트 검색 칸의 이름은 확인만, 이벤트를 알리는 말은 고칠 문장', () => {
+  for (const text of ['이벤트·시술 검색', '시술 · 이벤트 검색', '이벤트 검색'])
+    assert.ok(inspectText(text).findings.every((f) => f.level === 'look'), text);
+  for (const text of ['시술 이벤트 진행 중입니다', '이벤트', '네이버에서 이벤트 검색하고 할인 받으세요'])
+    assert.ok(inspectText(text).findings.some((f) => f.level === 'fix'), text);
+});

@@ -13,6 +13,7 @@ import {
   activateUserPlan,
 } from '@/payment/lib/repository'
 import { chargeWithBillingKey } from '@/payment/lib/billing-client'
+import { addMonths } from '@/payment/lib/months'
 import { PLANS, PAID_PLAN_IDS, type PlanId } from '@/payment/lib/plans'
 import { sendEmail } from '@/payment/email/client'
 import { paymentSuccessEmail, paymentRetryFailedEmail } from '@/payment/email/templates'
@@ -20,12 +21,6 @@ import { randomUUID } from 'crypto'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
-
-function addMonths(iso: string, months: number): string {
-  const d = new Date(iso)
-  d.setMonth(d.getMonth() + months)
-  return d.toISOString()
-}
 
 function addDays(iso: string, days: number): string {
   const d = new Date(iso)

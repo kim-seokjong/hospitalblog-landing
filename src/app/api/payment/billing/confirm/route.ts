@@ -17,6 +17,7 @@ import {
 import { isClearRejection, isPlanOn, openCheckout, readPgState } from '@/payment/lib/checkout'
 import { getPayment } from '@/payment/lib/portone-client'
 import { verifyAndActivate } from '@/payment/lib/verify'
+import { addMonths } from '@/payment/lib/months'
 import { PLANS } from '@/payment/lib/plans'
 import type { PlanId } from '@/payment/lib/plans'
 import { sendCAPIEvent } from '@/dev/lib/meta-capi'
@@ -37,12 +38,6 @@ async function settle(userId: string, paymentId: string, billingKey: string) {
   }
   await releaseCheckoutLock(userId, paymentId)
   return { success: true, plan, expiresAt, paymentId }
-}
-
-function addOneMonth(isoDate: string): string {
-  const d = new Date(isoDate)
-  d.setMonth(d.getMonth() + 1)
-  return d.toISOString()
 }
 
 export async function POST(req: NextRequest) {
@@ -88,7 +83,7 @@ export async function POST(req: NextRequest) {
         const settled = await settle(user.id, paymentId, billingKey)
         if (settled) return NextResponse.json(settled)
       }
-      const expiresAt = addOneMonth(dbPayment.paid_at ?? new Date().toISOString())
+      const expiresAt = addMonths(dbPayment.paid_at ?? new Date().toISOString(), 1)
       // 표시가 없으면 이미 끝까지 처리된 결제다. 여기서 플랜을 다시 켜면 같은 요청을 되풀이해 사용량을 0 으로 돌릴 수 있다.
       return NextResponse.json({ success: true, plan: dbPayment.plan, expiresAt })
     }
@@ -167,7 +162,7 @@ export async function POST(req: NextRequest) {
     }
 
     const paidAt = chargeResult.paidAt ?? new Date().toISOString()
-    const expiresAt = addOneMonth(paidAt)
+    const expiresAt = addMonths(paidAt, 1)
 
     await markPaymentPaid({
       paymentId,

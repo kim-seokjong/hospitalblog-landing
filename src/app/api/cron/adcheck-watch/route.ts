@@ -4,6 +4,7 @@ import { alertMail } from '@/content/lib/adcheck/mail';
 import { activeFindings, watchUser } from '@/content/lib/adcheck/scan-service';
 import type { PostRow } from '@/content/lib/adcheck/store';
 import { createSupabaseStore } from '@/content/lib/adcheck/supabase-store';
+import { membersToWatch, PAGE_SIZE, type MemberProfile } from '@/content/lib/adcheck/watch-members';
 import { isAuthorizedCron } from '@/dev/lib/cron-auth';
 import { createAdminClient } from '@/dev/lib/supabase/server';
 import { isAdmin } from '@/hr/lib/admin';
@@ -16,14 +17,22 @@ export const maxDuration = 300;
 // 마지막 회원의 목록 읽기(최대 50초쯤)와 글 한 묶음(최대 70초쯤)이 끝날 시간을 남긴다.
 const BUDGET_MS = 170_000;
 const PER_USER_MS = 60_000;
-const MAX_SOURCES = 1000;
 
-async function memberIds(db: SupabaseClient): Promise<readonly string[]> {
-  // 오래 못 살핀 곳부터. 시간이 모자라 밀린 곳이 다음 날 먼저 온다.
-  const { data, error } = await db.from('adcheck_sources').select('user_id')
-    .order('last_listed_at', { ascending: true, nullsFirst: true }).limit(MAX_SOURCES);
-  if (error) throw new Error(`회원 조회 실패: ${error.message}`);
-  return [...new Set(data.map((r) => r.user_id as string))];
+async function readMembers(db: SupabaseClient): Promise<readonly MemberProfile[]> {
+  return membersToWatch({
+    // 오래 못 살핀 곳부터. 시간이 모자라 밀린 곳이 다음 날 먼저 온다.
+    userIds: async (from) => {
+      const { data, error } = await db.from('adcheck_sources').select('user_id')
+        .order('last_listed_at', { ascending: true, nullsFirst: true }).order('id').range(from, from + PAGE_SIZE - 1);
+      if (error) throw new Error(`회원 조회 실패: ${error.message}`);
+      return data.map((r) => r.user_id as string);
+    },
+    profiles: async (ids) => {
+      const { data, error } = await db.from('profiles').select('id, email, plan, plan_expires_at').in('id', [...ids]);
+      if (error) throw new Error(`회원 정보 조회 실패: ${error.message}`);
+      return data as MemberProfile[];
+    },
+  }, (p) => isAdmin(p.email) || isActivePlan(p.plan, p.plan_expires_at));
 }
 
 /** 보낸 뒤에 표시를 지운다. 중간에 끊기면 같은 알림이 한 번 더 갈 수 있지만, 알림이 사라지지는 않는다. */
@@ -53,18 +62,15 @@ export async function GET(req: NextRequest) {
   try {
     const db = createAdminClient();
     const store = createSupabaseStore(db);
-    for (const userId of await memberIds(db)) {
+    for (const { id: userId, email } of await readMembers(db)) {
       if (Date.now() >= deadline) {
         tally.left += 1;
         continue;
       }
       try {
-        const { data: profile, error } = await db.from('profiles').select('email, plan, plan_expires_at').eq('id', userId).single();
-        if (error) throw new Error(error.message);
-        if (!isAdmin(profile.email) && !isActivePlan(profile.plan, profile.plan_expires_at)) continue;
         await watchUser(userId, { store }, Math.min(deadline, Date.now() + PER_USER_MS));
         tally.watched += 1;
-        if (profile.email && (await notify(db, userId, profile.email))) tally.mailed += 1;
+        if (email && (await notify(db, userId, email))) tally.mailed += 1;
       } catch (error) {
         tally.failed += 1;
         console.error('[adcheck-watch] 회원 처리 실패:', userId, error instanceof Error ? error.message : error);

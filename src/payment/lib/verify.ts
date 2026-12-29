@@ -9,6 +9,7 @@ import {
   cancelActiveBillingKeys,
   hasNewerPaidPayment,
 } from './repository'
+import { addMonths } from './months'
 import { PLANS } from './plans'
 import type { PlanId } from './plans'
 import type { ConfirmResponse } from './types'
@@ -20,7 +21,7 @@ export async function verifyAndActivate(paymentId: string): Promise<ConfirmRespo
 
   // 이미 처리된 결제 — 멱등 반환
   if (dbPayment.status === 'PAID') {
-    const expiresAt = addOneMonth(dbPayment.paid_at ?? new Date().toISOString())
+    const expiresAt = addMonths(dbPayment.paid_at ?? new Date().toISOString(), 1)
     return {
       success: true,
       plan: dbPayment.plan,
@@ -52,7 +53,7 @@ export async function verifyAndActivate(paymentId: string): Promise<ConfirmRespo
   }
 
   const paidAt = pgPayment.paidAt ?? new Date().toISOString()
-  const expiresAt = addOneMonth(paidAt)
+  const expiresAt = addMonths(paidAt, 1)
 
   await markPaymentPaid({
     paymentId,
@@ -83,12 +84,6 @@ export async function verifyAndActivate(paymentId: string): Promise<ConfirmRespo
     expiresAt,
     receiptUrl: pgPayment.receiptUrl ?? null,
   }
-}
-
-function addOneMonth(isoDate: string): string {
-  const d = new Date(isoDate)
-  d.setMonth(d.getMonth() + 1)
-  return d.toISOString()
 }
 
 export interface CancelAndDeactivateResult {

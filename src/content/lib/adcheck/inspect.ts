@@ -25,7 +25,12 @@ const EVERYDAY_USE: readonly RegExp[] = [
   /평생\s*[^.!?,]{0,14}(?:것|기구|시술|수술|보형물)[은는이가도]?\s*아닙니다/,
   /전후\s*사진[이은]?\s*아닙니다/,
   /제일\s*먼저|제일\s*(?:아프|힘들|불편|걱정)/,
+  // 검색 칸의 이름이다. 「이벤트·시술 검색」
+  /^\s*(?:시술\s*[·/&,|]\s*)?이벤트\s*(?:[·/&,|]\s*시술\s*)?검색\s*$/,
 ];
+
+/** 「후기를 만나보세요」는 남의 이야기가 아니라 병원이 후기를 내세우는 말이다. */
+const SHOWS_REVIEWS = /후기[^.!?]{0,20}(?:만나\s*보세요|만나\s*보실|확인하세요|확인해\s*보세요|보러\s*가기)/;
 
 const LEVEL_ORDER: Readonly<Record<FindingLevel, number>> = { urgent: 0, fix: 1, look: 2 };
 
@@ -59,7 +64,8 @@ function signalsOf(sentence: string): readonly Signal[] {
   const { violations, warnings } = checkCompliance(sentence);
   const fromViolations = violations.map((v): Signal => {
     const phrase = phraseIn(sentence, v.word);
-    const demoted = classifyComplianceRisk(`${v.rule} ${v.word}`, sentence, v.word).demoted;
+    const reason = classifyComplianceRisk(`${v.rule} ${v.word}`, sentence, v.word).demoted;
+    const demoted = reason === 'third_party' && SHOWS_REVIEWS.test(sentence) ? null : reason;
     const everyday = isEverydayUse(sentence, phrase);
     return {
       level: demoted || everyday ? 'look' : levelOf(v.severity),
